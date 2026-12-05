@@ -175,7 +175,7 @@ function addInstructions(wb) {
     ['Vipra Realty - bulk listings (import / export)', { bold: true, size: 14 }],
     [''],
     ['Each sheet is one sub-category (Flat, Villa, Office Space ...). Put each listing on the sheet for its type.'],
-    ['Headings in dark green are the main listing fields - fill these first. To save a row you must fill Property title, Looking to, Status, City, Locality, and Sale price (for Buy) / Monthly rent (for Rent) - an amount, or On request.'],
+    ['Headings in dark green are important fields - fill as many as you can. A row imports as long as Property title and Looking to (Rent or Buy) are set; the other green fields can be left blank. Blank Status imports as Active.'],
     [''],
     ['Add a listing: fill a new row and leave Listing ID blank. The ID is given when you import.'],
     ['Change a listing: edit its row and keep its Listing ID. Every column of the row is saved, and an empty cell clears that value.'],
@@ -202,7 +202,7 @@ function addInstructions(wb) {
     if (font) cell.font = font;
   });
   const key = ws.getCell('A20');
-  key.value = 'Main listing field';
+  key.value = 'Important field';
   key.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: GREEN } };
   key.font = { bold: true, color: { argb: 'FFFFFFFF' } };
 }
@@ -344,18 +344,14 @@ async function saveRow(val, defs, sub, userId, seen) {
   }
 
   const stype = (val.search_type || '').toLowerCase() === 'buy' ? 'Buy' : (val.search_type || '').toLowerCase() === 'rent' ? 'Rent' : '';
-  const status = STATUS_IN[(val.status || '').toLowerCase()];
+  // Status defaults to Active when left blank. City/Locality/price are "important"
+  // but optional — a row imports with them empty.
+  const status = STATUS_IN[(val.status || '').toLowerCase()] || 'active';
   const missing = [];
   if (!val.project_title) missing.push('Property title');
   if (!stype) missing.push('Looking to (Rent or Buy)');
-  if (!status) missing.push('Status (Active, Inactive, Sold out or Rented out)');
-  if (!val.city) missing.push('City');
-  if (!val.locality) missing.push('Locality / area');
-  const priced = (v) => digitsOnly(v || '') || /^on request$/i.test(v || '');
-  if (stype === 'Buy' && !priced(val.sale_price)) missing.push('Sale price (an amount or On request)');
-  if (stype === 'Rent' && !priced(val.monthly_rent)) missing.push('Monthly rent (an amount or On request)');
   if (missing.length) fail('missing ' + missing.join(', '));
-  if (!CITIES.includes(val.city)) fail(`City "${val.city}" is not one of ${CITIES.join(', ')}`);
+  if (val.city && !CITIES.includes(val.city)) fail(`City "${val.city}" is not one of ${CITIES.join(', ')}`);
 
   const n = (k) => digitsOnly(val[k] || '');
   const t = (k, max) => (val[k] || '').slice(0, max) || null;

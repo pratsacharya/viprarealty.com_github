@@ -132,13 +132,14 @@ fixed **primary block** first — Listing ID, basics, price fields (`- Buy` / `-
 the project-detail highlights (Project Name … Address), reordered to the front and coloured green via the
 `PRIORITY` list / `primary` flag — then the remaining highlights, `Amenity: …`, `Furnishing: …` (types
 with a Furnishing highlight), and `Photo links` **always last**. Primary-block entries that don't apply
-to a sub-category are skipped. Green = main fields; **actually required to save** a row are title, Looking
-to, Status, City, Locality, and Sale price (Buy) / Monthly rent (Rent) — an amount or "On request".
-Dropdowns via data validation. The ID column header is **Listing ID** (old files' "Property ID" header
-still imports via an alias).
+to a sub-category are skipped. Green = **important** fields (fill as many as you can), not all mandatory;
+**actually required to save** a row are only **Property title** and **Looking to (Rent/Buy)**. Blank
+**Status** imports as Active; City, Locality and price can be blank (City is still validated against
+`CITIES` when present). Dropdowns via data validation. The ID column header is **Listing ID** (old files'
+"Property ID" header still imports via an alias).
 
 Import rules: blank Listing ID → insert; existing ID → update that listing (sub-category = sheet, so
-moving a row to another sheet re-files it); unknown ID / duplicate ID / missing mandatory → row reported,
+moving a row to another sheet re-files it); unknown ID / duplicate ID / missing title or Looking-to → row reported,
 not saved. An empty cell clears the value. Listings are never deleted. Highlight "show on site" flags are
 kept for existing keys, new values default to shown. **Photo links** are downloaded at import into UPLOAD_DIR (jpg/png/webp/gif, 8 MB, same as admin uploads);
 `property_images.source_url` keeps the link (column added by `ensureImageSourceColumn()`). Google Drive / Dropbox

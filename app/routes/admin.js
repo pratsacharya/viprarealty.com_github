@@ -397,7 +397,10 @@ router.get('/users/:id/delete', requireMaster, checkCsrf, async (req, res) => {
 // ---------- Excel import / export (master) ----------
 const excel = require('../src/excel');
 const uploadXlsx = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
-router.get('/import', requireMaster, (req, res) => res.render('import', { ...base(req), page: 'import', report: null }));
+// Import runs in the background: large files (many Google Drive folder links +
+// brochures) download thousands of files, which would time out the request.
+let lastImport = null;   // { running, startedAt, finishedAt, filename, report, error }
+router.get('/import', requireMaster, (req, res) => res.render('import', { ...base(req), page: 'import', report: null, importState: lastImport }));
 async function sendWorkbook(res, withData, name) {
   const wb = await excel.buildWorkbook({ withData });
   res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
@@ -417,13 +420,18 @@ const xlsxUpload = (req, res, next) => uploadXlsx.single('file')(req, res, (err)
 });
 router.post('/import', requireMaster, xlsxUpload, async (req, res) => {
   if ((req.body.csrf || '') !== req.session.csrf) return res.status(400).send('Invalid request token.');
-  const show = (report) => res.render('import', { ...base(req), page: 'import', report });
+  const show = (report) => res.render('import', { ...base(req), page: 'import', report, importState: lastImport });
   if (!req.file) return show({ err: 'Choose an Excel file to import.' });
   if (!/\.xlsx$/i.test(req.file.originalname)) return show({ err: 'Please upload an Excel .xlsx file (save as "Excel Workbook" if needed).' });
-  let report;
-  try { report = await excel.importWorkbook(req.file.buffer, req.session.user.id); }
-  catch (e) { return show({ err: 'Could not read the Excel file: ' + e.message }); }
-  show(report);
+  if (lastImport && lastImport.running) return show({ err: 'An import is already running. Wait for it to finish (refresh this page), then import again.' });
+  const buf = req.file.buffer, uid = req.session.user.id, fname = req.file.originalname;
+  lastImport = { running: true, startedAt: Date.now(), finishedAt: null, filename: fname, report: null, error: null };
+  // Fire and forget: downloads continue after the response is sent.
+  excel.importWorkbook(buf, uid)
+    .then((report) => { lastImport.report = report; })
+    .catch((e) => { lastImport.error = e.message; })
+    .finally(() => { lastImport.running = false; lastImport.finishedAt = Date.now(); });
+  show({ started: true });
 });
 
 module.exports = router;

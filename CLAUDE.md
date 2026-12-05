@@ -155,7 +155,11 @@ Drive file) is skipped and listed in `report.warnings`.
 A **Google Drive folder link** (`drive.google.com/drive/folders/<id>`) expands to every image in the folder
 (read from the public `embeddedfolderview` page, no API key; sorted by file name, videos skipped, max 20).
 If a folder can't be opened, the listing's link photos are left as they are. Downloads run 4 at a time.
-Each row saves in its own transaction. Headers are matched by text —
+Each row saves in its own transaction. **Import runs in the background** (POST /import fires
+`importWorkbook` without awaiting and returns immediately; `lastImport` module state in admin.js tracks
+running/report/error; the import page shows progress and the result on refresh). This is because a
+media-heavy file (hundreds of Google Drive folder links + brochures = thousands of downloads) would
+otherwise time out the request. Headers are matched by text —
 renaming a field label in `fields.js` changes the header, so re-export after such a change. An unchanged
 export → import round trip leaves the data identical (verified).
 

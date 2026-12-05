@@ -1,7 +1,9 @@
 <% pageTitle = 'Import / Export' %>
 <%- include('partials/header') %>
 <h1>Import / Export listings (Excel)</h1>
-<p class="muted">One sheet per sub-category with every field from the property form. Dark green headings are mandatory.
+<p class="muted">One sheet per sub-category with every field from the property form. Dark green headings are the
+  <strong>important</strong> fields — fill as many as you can, but only <strong>Property title</strong> and
+  <strong>Looking to</strong> are required to save a row; the rest can be left blank (blank fields simply don't show on the site).
   Leave <strong>Listing ID</strong> blank to add a listing; keep the ID to update that listing. An empty cell clears that value.
   To hide a listing set Status to <em>Inactive</em>; to remove one permanently (with its photos and brochure) set Status to <em>Delete</em>.</p>
 
@@ -24,15 +26,22 @@
   </section>
 </div>
 
-<% if (report) { %>
-  <% if (report.err) { %>
-    <p class="note err"><%= report.err %></p>
-  <% } else { %>
-    <p class="note <%= report.failed ? 'err' : 'ok' %>">Added <%= report.added %>, updated <%= report.updated %>, deleted <%= report.deleted || 0 %>, failed <%= report.failed %>.</p>
+<% if (report && report.err) { %>
+  <p class="note err"><%= report.err %></p>
+<% } else if (report && report.started) { %>
+  <p class="note ok">Import started. Large files with Google&nbsp;Drive folders and brochures download many files in the background and can take several minutes. <strong>Refresh this page</strong> to see the result — you don't need to upload again.</p>
+<% } %>
+<% if (importState && importState.running) { %>
+  <p class="note">⏳ Import in progress<%= importState.filename ? ' (' + importState.filename + ')' : '' %>, started <%= Math.max(1, Math.round((Date.now() - importState.startedAt) / 60000)) %> min ago. Photos and brochures are still downloading — refresh to check again.</p>
+<% } else if (importState && importState.error) { %>
+  <p class="note err">Last import failed: <%= importState.error %></p>
+<% } else if (importState && importState.report) { %>
+  <% const report = importState.report; %>
+  <p class="note ok" style="margin-bottom:4px">Last import finished.</p>
+  <p class="note <%= report.failed ? 'err' : 'ok' %>">Added <%= report.added %>, updated <%= report.updated %>, deleted <%= report.deleted || 0 %>, failed <%= report.failed %>.</p>
     <% if (report.deleted_ids && report.deleted_ids.length) { %><p class="muted" style="margin-top:12px">Deleted listings:</p><pre class="note" style="white-space:pre-wrap"><%= report.deleted_ids.join('\n') %></pre><% } %>
     <% if (report.added_ids.length) { %><p class="muted" style="margin-top:12px">New listings:</p><pre class="note ok" style="white-space:pre-wrap"><%= report.added_ids.join('\n') %></pre><% } %>
     <% if (report.warnings && report.warnings.length) { %><p class="muted" style="margin-top:12px">Saved, but some photo links were skipped. In Google Drive, set the photo's sharing to <strong>Anyone with the link</strong>, then import again:</p><pre class="note err" style="white-space:pre-wrap"><%= report.warnings.join('\n') %></pre><% } %>
     <% if (report.errors.length) { %><p class="muted" style="margin-top:12px">Rows not saved (fix them and import again):</p><pre class="note err" style="white-space:pre-wrap"><%= report.errors.join('\n') %></pre><% } %>
-  <% } %>
 <% } %>
 <%- include('partials/footer') %>

@@ -102,7 +102,7 @@
         '<span class="price-col"><span class="price">' + priceText(l) + '</span>' +
         (dep ? '<span class="dep">Deposit ' + dep + '</span>' : '') + '</span></div>' +
       (sp.length ? '<p class="specs">' + sp.map(esc).join(' · ') + (l.sub_category ? ' · ' + esc(l.sub_category) : '') + '</p>' : '') +
-      '<p class="pid">Property ID: ' + esc(l.id) + '</p>' +
+      '<p class="pid">Listing ID: ' + esc(l.id) + '</p>' +
       '</a></article>';
   }
 
@@ -343,7 +343,7 @@
       set('d-loc', place);
       set('d-price-label', l.search_type === 'Buy' ? 'Sale price' : 'Monthly rent');
       setHTML('d-price', priceText(l));
-      set('d-pid', 'Property ID: ' + l.id);
+      set('d-pid', 'Listing ID: ' + l.id);
       var rr = rentRows(l), rEl = document.getElementById('d-rent-rows');
       if (rEl) {
         rEl.innerHTML = rr.map(function (r) {

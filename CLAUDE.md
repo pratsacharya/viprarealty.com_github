@@ -36,7 +36,7 @@ app/
     fields.js         Type-aware field catalog: highlights per sub-category, amenities, furnishings.
     uploads.js        Upload folder (UPLOAD_DIR), file helpers, storage diagnostics.
     images.js         Photo resizing (sharp): WebP 1600 px + 600x450 card thumbnail.
-    excel.js          Excel bulk export (workbook per sub-category) + import (add / update by Property ID).
+    excel.js          Excel bulk export (workbook per sub-category) + import (add / update by Listing ID).
     mailer.js         sendSms (MSG91; no-op if MSG91_AUTHKEY unset) + notifyMasterEnquiry (stub/TODO).
   views/              EJS admin templates + partials/ (header, footer).
   site/               LIVE public site: index.html, properties.html, property-detail.html, contact.html,
@@ -127,13 +127,17 @@ Extra listing fields are a **fixed catalog in code**; values live in `property_f
 ## 6b. Excel import / export (`app/src/excel.js`)
 
 Admin page **Import / Export** (`/adminvr/import`, master only). One sheet per sub-category
-(`CATEGORY_TREE` order) plus a "How to use" sheet. Columns come from `columnsFor(subName)`: Property
-ID, basics, price fields (`- Buy` / `- Rent` suffix), the sub-category's highlights, `Amenity: …`,
-`Furnishing: …` (types with a Furnishing highlight), `Photo links`. Older files with a single "Possession date" column still import (used for the row's type). Mandatory headers are dark green
-(title, Looking to, Status, City, Locality, Sale price for Buy / Monthly rent for Rent — an amount or
-"On request"). Dropdowns via data validation.
+(`CATEGORY_TREE` order) plus a "How to use" sheet. Columns come from `columnsFor(subName)`, which puts a
+fixed **primary block** first — Listing ID, basics, price fields (`- Buy` / `- Rent` suffix), areas, and
+the project-detail highlights (Project Name … Address), reordered to the front and coloured green via the
+`PRIORITY` list / `primary` flag — then the remaining highlights, `Amenity: …`, `Furnishing: …` (types
+with a Furnishing highlight), and `Photo links` **always last**. Primary-block entries that don't apply
+to a sub-category are skipped. Green = main fields; **actually required to save** a row are title, Looking
+to, Status, City, Locality, and Sale price (Buy) / Monthly rent (Rent) — an amount or "On request".
+Dropdowns via data validation. The ID column header is **Listing ID** (old files' "Property ID" header
+still imports via an alias).
 
-Import rules: blank Property ID → insert; existing ID → update that listing (sub-category = sheet, so
+Import rules: blank Listing ID → insert; existing ID → update that listing (sub-category = sheet, so
 moving a row to another sheet re-files it); unknown ID / duplicate ID / missing mandatory → row reported,
 not saved. An empty cell clears the value. Listings are never deleted. Highlight "show on site" flags are
 kept for existing keys, new values default to shown. **Photo links** are downloaded at import into UPLOAD_DIR (jpg/png/webp/gif, 8 MB, same as admin uploads);

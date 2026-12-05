@@ -4,7 +4,7 @@
  * One sheet per sub-category (CATEGORY_TREE order), each with the same columns
  * the admin form has for that type: basics, price, the sub-category's
  * highlights, common amenities, furnishings (where the type has a Furnishing
- * highlight) and a Photo links column. Column 1 is the Property ID:
+ * highlight) and a Photo links column. Column 1 is the Listing ID:
  *   - blank            -> the row is added as a new listing
  *   - an existing ID   -> that listing is updated from the row
  * An empty cell clears that value. Uploaded photos are never touched by import;
@@ -37,7 +37,7 @@ const GREEN = 'FF1E5631', GREY = 'FFE7EAEE', TINT = { hl: 'FFEAF2FB', am: 'FFF4F
 function columnsFor(subName) {
   const c = (header, extra) => ({ header, width: 16, ...extra });
   const cols = [
-    c('Property ID', { kind: 'id', width: 12, note: 'Leave blank to add a new listing. Do not change the ID of an existing listing.' }),
+    c('Listing ID', { kind: 'id', width: 12, note: 'Leave blank to add a new listing. Do not change the ID of an existing listing.' }),
     c('Property title', { kind: 'project_title', req: true, width: 34 }),
     c('Looking to', { kind: 'search_type', req: true, list: ['Rent', 'Buy'], width: 12 }),
     c('Status', { kind: 'status', req: true, list: Object.values(STATUS), width: 13 }),
@@ -70,7 +70,29 @@ function columnsFor(subName) {
   }
   cols.push(c('Project brochure link', { kind: 'brochure', width: 30, note: 'Web link to the project brochure PDF (Google Drive file shared as "Anyone with the link", Dropbox or a direct PDF link). Downloaded and saved on the website; visitors get it after OTP. Leave blank to remove.' }));
   cols.push(c('Photo links', { kind: 'photos', width: 40, note: 'Web links to photos, separated by commas. A shared Google Drive folder link adds every photo in the folder (in file-name order). Each photo is downloaded and saved on the website. Google Drive links work when the file is shared as "Anyone with the link". Photos uploaded in the admin are not listed here and are never changed by import.' }));
-  return cols;
+
+  // Primary block: these fields lead every sheet in this order and are marked
+  // green. Entries that don't apply to a sub-category are skipped. Photo links
+  // always stays last; any other columns sit between the block and Photo links.
+  const PRIORITY = [
+    ['id'], ['project_title'], ['search_type'], ['status'], ['city'], ['locality'],
+    ['featured'], ['description'], ['sale_price'], ['down_payment'], ['stamp_duty'],
+    ['monthly_rent'], ['deposit_amount'], ['maintenance'], ['brokerage'],
+    ['possession_date'], ['available_from'], ['image_label'],
+    ['hl', 'carpet'], ['hl', 'builtup'], ['hl', 'super_builtup'],
+    ['hl', 'project_name'], ['hl', 'project_area'], ['hl', 'total_towers'],
+    ['hl', 'total_units'], ['hl', 'unit_types'], ['hl', 'tower_block'],
+    ['hl', 'registration_status'], ['hl', 'address'],
+  ];
+  const hit = (col, [kind, key]) => col.kind === kind && (key === undefined || col.key === key);
+  const front = [];
+  for (const p of PRIORITY) {
+    const col = cols.find((x) => hit(x, p));
+    if (col) { col.primary = true; front.push(col); }
+  }
+  const photos = cols.find((x) => x.kind === 'photos');
+  const rest = cols.filter((x) => !front.includes(x) && x !== photos);
+  return [...front, ...rest, ...(photos ? [photos] : [])];
 }
 
 const SUB_NAMES = () => Object.values(CATEGORY_TREE).flat();
@@ -100,9 +122,10 @@ async function buildWorkbook({ withData }) {
     head.height = 42;
     cols.forEach((c, i) => {
       const cell = head.getCell(i + 1);
-      const fill = c.req ? GREEN : (TINT[c.kind] || GREY);
+      const green = c.req || c.primary;
+      const fill = green ? GREEN : (TINT[c.kind] || GREY);
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: fill } };
-      cell.font = { bold: true, color: { argb: c.req ? 'FFFFFFFF' : 'FF1F2733' } };
+      cell.font = { bold: true, color: { argb: green ? 'FFFFFFFF' : 'FF1F2733' } };
       cell.alignment = { vertical: 'middle', wrapText: true };
       if (c.note) cell.note = c.note;
       const col = ws.getColumn(i + 1);
@@ -152,10 +175,10 @@ function addInstructions(wb) {
     ['Vipra Realty - bulk listings (import / export)', { bold: true, size: 14 }],
     [''],
     ['Each sheet is one sub-category (Flat, Villa, Office Space ...). Put each listing on the sheet for its type.'],
-    ['Headings in dark green are mandatory. Sale price is required for Buy listings, Monthly rent for Rent listings (an amount, or On request).'],
+    ['Headings in dark green are the main listing fields - fill these first. To save a row you must fill Property title, Looking to, Status, City, Locality, and Sale price (for Buy) / Monthly rent (for Rent) - an amount, or On request.'],
     [''],
-    ['Add a listing: fill a new row and leave Property ID blank. The ID is given when you import.'],
-    ['Change a listing: edit its row and keep its Property ID. Every column of the row is saved, and an empty cell clears that value.'],
+    ['Add a listing: fill a new row and leave Listing ID blank. The ID is given when you import.'],
+    ['Change a listing: edit its row and keep its Listing ID. Every column of the row is saved, and an empty cell clears that value.'],
     ['Change status: set Status to Active, Inactive, Sold out or Rented out. Inactive hides a listing from the website.'],
     ['Move a listing to another sub-category: cut its row (with the ID) and paste it on the other sheet.'],
     ['Listings are never deleted by import. Rows not in the file are left as they are.'],
@@ -179,7 +202,7 @@ function addInstructions(wb) {
     if (font) cell.font = font;
   });
   const key = ws.getCell('A20');
-  key.value = 'Mandatory heading';
+  key.value = 'Main listing field';
   key.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: GREEN } };
   key.font = { bold: true, color: { argb: 'FFFFFFFF' } };
 }
@@ -217,6 +240,7 @@ async function importWorkbook(buffer, userId) {
     if (!sub) continue;                     // instructions or unknown sheets
     const defs = columnsFor(sub.name);
     const byHeader = Object.fromEntries(defs.map((d) => [d.header.toLowerCase(), d]));
+    byHeader['property id'] = byHeader['listing id'];           // older files: header was "Property ID"
     byHeader['possession date'] = { kind: 'possession_old' };   // older files: one column for both types
     if (byHeader['unit type'] && !byHeader['unit types']) byHeader['unit types'] = byHeader['unit type'];   // older files: label was "Unit Types"
     const colMap = [];                      // column index -> def
@@ -309,13 +333,13 @@ const fail = (m) => { const e = new Error(m); e.userMessage = m; throw e; };
 async function saveRow(val, defs, sub, userId, seen) {
   const has = (k) => k in val;
   const id = val.id ? digitsOnly(val.id) : null;
-  if (val.id && !id) fail('Property ID "' + val.id + '" is not a number');
-  if (id && seen.has(id)) fail(`Property ID ${id} appears more than once in the file`);
+  if (val.id && !id) fail('Listing ID "' + val.id + '" is not a number');
+  if (id && seen.has(id)) fail(`Listing ID ${id} appears more than once in the file`);
 
   let existing = null;
   if (id) {
     const [[p]] = await pool.query('SELECT id FROM properties WHERE id=?', [id]);
-    if (!p) fail(`no listing with Property ID ${id} (leave the ID blank to add a new listing)`);
+    if (!p) fail(`no listing with Listing ID ${id} (leave the ID blank to add a new listing)`);
     existing = p;
   }
 

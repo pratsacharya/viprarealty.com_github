@@ -3,9 +3,7 @@
 <h1>Properties</h1>
 <% const isMaster = user.role === 'master'; %>
 <% if (isMaster && rows.length) { %>
-<form method="post" action="/adminvr/properties/bulk-status" id="bulkform"
-      onsubmit="if(!this.querySelectorAll('input[name=ids]:checked').length){alert('Select at least one listing first.');return false;}
-                return confirm('Change status of '+this.querySelectorAll('input[name=ids]:checked').length+' selected listing(s)?');">
+<form method="post" action="/adminvr/properties/bulk-status" id="bulkform">
   <input type="hidden" name="csrf" value="<%= csrf %>">
   <div class="bulkbar" style="display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap">
     <span class="muted"><span id="bulkcount">0</span> selected</span>
@@ -17,7 +15,10 @@
         <option value="rented_out">Rented out</option>
       </select>
     </label>
-    <button class="btn sm" type="submit">Apply to selected</button>
+    <button class="btn sm" type="submit"
+      onclick="var n=bulkSel(); if(!n){alert('Select at least one listing first.');return false;} return confirm('Change status of '+n+' selected listing(s)?');">Apply to selected</button>
+    <button class="btn sm danger" type="submit" formaction="/adminvr/properties/bulk-delete"
+      onclick="var n=bulkSel(); if(!n){alert('Select at least one listing first.');return false;} return confirm('Permanently delete '+n+' selected listing(s), including their photos and brochures? This cannot be undone.');">Delete selected</button>
   </div>
 <% } %>
 <table>
@@ -58,6 +59,7 @@
   var boxes = Array.prototype.slice.call(document.querySelectorAll('.rowchk'));
   var count = document.getElementById('bulkcount');
   function upd() { count.textContent = boxes.filter(function (b) { return b.checked; }).length; }
+  window.bulkSel = function () { return boxes.filter(function (b) { return b.checked; }).length; };
   if (all) all.addEventListener('change', function () { boxes.forEach(function (b) { b.checked = all.checked; }); upd(); });
   boxes.forEach(function (b) { b.addEventListener('change', upd); });
   upd();

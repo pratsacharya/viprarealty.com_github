@@ -178,8 +178,9 @@ on the viewer. This deters casual saving only — anyone viewing can still scree
 
 **Admin (`/adminvr/*`, in `routes/admin.js`; all auth-gated except install/login):**
 `GET/POST /install` (first-run master creation, self-bootstraps schema), `GET/POST /login`,
-`GET /logout`, `GET /dashboard`, `GET /properties`, `GET /properties/:id/status|feature|delete`, `POST /properties/bulk-status` (multi-select status change
-from the list; checkboxes + "Apply to selected"),
+`GET /logout`, `GET /dashboard`, `GET /properties`, `GET /properties/:id/status|feature|delete`, `POST /properties/bulk-status` and `POST /properties/bulk-delete`
+(list multi-select: checkboxes + select-all, "Apply to selected" for status and "Delete selected"; shared
+`deleteProperty(id)` helper removes files + brochure, row cascade clears the rest),
 `GET/POST /property-edit` (add/edit, multer image upload ≤20),
 `GET /properties/:id/images/:imgId/delete` and `/properties/:id/images/prune` (master: remove one photo /
 all photo records whose file is missing), `GET/POST /change-password`,

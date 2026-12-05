@@ -148,12 +148,22 @@ router.get('/properties/:id/feature', requireMaster, checkCsrf, async (req, res)
   await pool.query('UPDATE properties SET featured = 1 - featured WHERE id=?', [+req.params.id]);
   res.redirect('/adminvr/properties');
 });
-router.get('/properties/:id/delete', requireMaster, checkCsrf, async (req, res) => {
-  const id = +req.params.id;
+// delete a listing with its photo files and brochure (row cascade removes image/field rows)
+async function deleteProperty(id) {
   const [imgs] = await pool.query('SELECT file_path FROM property_images WHERE property_id=?', [id]);
   for (const r of imgs) removeFile(r.file_path);
   await brochures.setBrochure(id, '');
   await pool.query('DELETE FROM properties WHERE id=?', [id]);
+}
+router.get('/properties/:id/delete', requireMaster, checkCsrf, async (req, res) => {
+  await deleteProperty(+req.params.id);
+  res.redirect('/adminvr/properties');
+});
+router.post('/properties/bulk-delete', requireMaster, checkCsrf, async (req, res) => {
+  let ids = req.body.ids || [];
+  if (!Array.isArray(ids)) ids = [ids];
+  ids = ids.map((x) => +x).filter((x) => x > 0);
+  for (const id of ids) await deleteProperty(id);
   res.redirect('/adminvr/properties');
 });
 

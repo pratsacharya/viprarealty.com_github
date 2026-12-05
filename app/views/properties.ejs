@@ -1,11 +1,33 @@
 <% pageTitle = 'Properties' %>
 <%- include('partials/header') %>
 <h1>Properties</h1>
+<% const isMaster = user.role === 'master'; %>
+<% if (isMaster && rows.length) { %>
+<form method="post" action="/adminvr/properties/bulk-status" id="bulkform"
+      onsubmit="if(!this.querySelectorAll('input[name=ids]:checked').length){alert('Select at least one listing first.');return false;}
+                return confirm('Change status of '+this.querySelectorAll('input[name=ids]:checked').length+' selected listing(s)?');">
+  <input type="hidden" name="csrf" value="<%= csrf %>">
+  <div class="bulkbar" style="display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap">
+    <span class="muted"><span id="bulkcount">0</span> selected</span>
+    <label>Set status to
+      <select name="status">
+        <option value="active">Active</option>
+        <option value="inactive">Inactive</option>
+        <option value="sold_out">Sold out</option>
+        <option value="rented_out">Rented out</option>
+      </select>
+    </label>
+    <button class="btn sm" type="submit">Apply to selected</button>
+  </div>
+<% } %>
 <table>
-  <tr><th>Listing ID</th><th>Title</th><th>Type</th><th>City</th><th>Price</th><th>Status</th><th>Featured</th><th>Actions</th></tr>
-  <% if (!rows.length) { %><tr><td class="muted" colspan="8">No listings yet.</td></tr><% } %>
+  <tr>
+    <% if (isMaster) { %><th><input type="checkbox" id="selall" title="Select all"></th><% } %>
+    <th>Listing ID</th><th>Title</th><th>Type</th><th>City</th><th>Price</th><th>Status</th><th>Featured</th><th>Actions</th></tr>
+  <% if (!rows.length) { %><tr><td class="muted" colspan="<%= isMaster ? 9 : 8 %>">No listings yet.</td></tr><% } %>
   <% rows.forEach(p => { const b = '/adminvr/properties/' + p.id; %>
     <tr>
+      <% if (isMaster) { %><td><input type="checkbox" name="ids" value="<%= p.id %>" form="bulkform" class="rowchk"></td><% } %>
       <td><%= p.id %></td>
       <td><%= p.project_title || '—' %>
           <div class="muted"><%= p.cat || '' %><%= p.subcat ? (' · ' + p.subcat) : '' %></div></td>
@@ -16,7 +38,7 @@
       <td><%= p.featured ? 'Yes' : '—' %></td>
       <td class="actions">
         <a class="btn sm ghost" href="/adminvr/property-edit?id=<%= p.id %>">Edit</a>
-        <% if (user.role === 'master') { %>
+        <% if (isMaster) { %>
           <% if (p.status !== 'active') { %><a class="btn sm" href="<%= b %>/status?status=active&csrf=<%= csrf %>">Activate</a><% } %>
           <% if (p.status !== 'inactive') { %><a class="btn sm ghost" href="<%= b %>/status?status=inactive&csrf=<%= csrf %>">Inactive</a><% } %>
           <a class="btn sm ghost" href="<%= b %>/status?status=sold_out&csrf=<%= csrf %>">Sold</a>
@@ -28,5 +50,19 @@
     </tr>
   <% }) %>
 </table>
-<% if (user.role !== 'master') { %><p class="muted">You can add listings. Status changes and delete are master-only.</p><% } %>
+<% if (isMaster && rows.length) { %>
+</form>
+<script>
+(function () {
+  var all = document.getElementById('selall');
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('.rowchk'));
+  var count = document.getElementById('bulkcount');
+  function upd() { count.textContent = boxes.filter(function (b) { return b.checked; }).length; }
+  if (all) all.addEventListener('change', function () { boxes.forEach(function (b) { b.checked = all.checked; }); upd(); });
+  boxes.forEach(function (b) { b.addEventListener('change', upd); });
+  upd();
+})();
+</script>
+<% } %>
+<% if (!isMaster) { %><p class="muted">You can add listings. Status changes and delete are master-only.</p><% } %>
 <%- include('partials/footer') %>

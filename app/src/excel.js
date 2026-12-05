@@ -40,7 +40,7 @@ function columnsFor(subName) {
     c('Listing ID', { kind: 'id', width: 12, note: 'Leave blank to add a new listing. Do not change the ID of an existing listing.' }),
     c('Property title', { kind: 'project_title', req: true, width: 34 }),
     c('Looking to', { kind: 'search_type', req: true, list: ['Rent', 'Buy'], width: 12 }),
-    c('Status', { kind: 'status', req: true, list: Object.values(STATUS), width: 13 }),
+    c('Status', { kind: 'status', req: true, list: [...Object.values(STATUS), 'Delete'], width: 13 }),
     c('City', { kind: 'city', req: true, list: CITIES, width: 14 }),
     c('Locality / area', { kind: 'locality', req: true, width: 22 }),
     c('Featured on home page', { kind: 'featured', list: ['Yes', 'No'], width: 12 }),
@@ -181,7 +181,7 @@ function addInstructions(wb) {
     ['Change a listing: edit its row and keep its Listing ID. Every column of the row is saved, and an empty cell clears that value.'],
     ['Change status: set Status to Active, Inactive, Sold out or Rented out. Inactive hides a listing from the website.'],
     ['Move a listing to another sub-category: cut its row (with the ID) and paste it on the other sheet.'],
-    ['Listings are never deleted by import. Rows not in the file are left as they are.'],
+    ['Delete a listing: set its Status to "Delete" (keep its Listing ID). The listing is removed along with its photos and brochure. This cannot be undone. Rows not in the file are left as they are.'],
     [''],
     ['Columns ending in "- Buy" or "- Rent" are only used for that kind of listing.'],
     ['Amenity columns: type Yes, or a number / note (e.g. 120 for Total Car Park). Leave blank if not available.'],
@@ -232,7 +232,7 @@ async function importWorkbook(buffer, userId) {
 
   const [subs] = await pool.query('SELECT id, name, category_id FROM sub_categories');
   const subByName = Object.fromEntries(subs.map((s) => [s.name.toLowerCase(), s]));
-  const report = { added: 0, updated: 0, failed: 0, errors: [], added_ids: [], warnings: [] };
+  const report = { added: 0, updated: 0, deleted: 0, failed: 0, errors: [], added_ids: [], deleted_ids: [], warnings: [] };
   const seen = new Set();
 
   for (const ws of wb.worksheets) {
@@ -257,9 +257,11 @@ async function importWorkbook(buffer, userId) {
       const where = `${ws.name} row ${r}`;
       try {
         const res = await saveRow(val, defs, sub, userId, seen);
-        if (res.added) { report.added++; report.added_ids.push(`${where} → ID ${res.id}`); } else report.updated++;
+        if (res.deleted) { report.deleted++; report.deleted_ids.push(`${where} → ID ${res.id}`); }
+        else if (res.added) { report.added++; report.added_ids.push(`${where} → ID ${res.id}`); }
+        else report.updated++;
         for (const m of res.badLinks) report.warnings.push(`${where} (ID ${res.id}): ${m}`);
-        if ('brochure' in val) {
+        if (!res.deleted && 'brochure' in val) {
           const b = await setBrochure(res.id, val.brochure);
           if (b.error) report.warnings.push(`${where} (ID ${res.id}): brochure not added, ${b.error}`);
         }
@@ -269,7 +271,7 @@ async function importWorkbook(buffer, userId) {
     }
   }
   await pool.query('INSERT INTO import_batches (filename,rows_total,rows_ok,rows_failed,errors,created_by) VALUES (?,?,?,?,?,?)',
-    ['excel', report.added + report.updated + report.failed, report.added + report.updated, report.failed, report.errors.join('\n'), userId]);
+    ['excel', report.added + report.updated + report.deleted + report.failed, report.added + report.updated + report.deleted, report.failed, report.errors.join('\n'), userId]);
   return report;
 }
 
@@ -341,6 +343,16 @@ async function saveRow(val, defs, sub, userId, seen) {
     const [[p]] = await pool.query('SELECT id FROM properties WHERE id=?', [id]);
     if (!p) fail(`no listing with Listing ID ${id} (leave the ID blank to add a new listing)`);
     existing = p;
+  }
+
+  // Status "Delete" removes an existing listing (with its photos and brochure).
+  if ((val.status || '').trim().toLowerCase() === 'delete') {
+    if (!existing) fail('Status "Delete" needs an existing Listing ID');
+    const [imgs] = await pool.query('SELECT file_path FROM property_images WHERE property_id=?', [id]);
+    for (const r of imgs) { try { removeImage(r.file_path); } catch (_) { /* ignore */ } }
+    try { await setBrochure(id, ''); } catch (_) { /* ignore */ }
+    await pool.query('DELETE FROM properties WHERE id=?', [id]); // cascades images/fields/enquiries rows
+    return { deleted: true, id, badLinks: [] };
   }
 
   const stype = (val.search_type || '').toLowerCase() === 'buy' ? 'Buy' : (val.search_type || '').toLowerCase() === 'rent' ? 'Rent' : '';

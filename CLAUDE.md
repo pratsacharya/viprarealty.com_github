@@ -140,7 +140,9 @@ to a sub-category are skipped. Green = **important** fields (fill as many as you
 
 Import rules: blank Listing ID → insert; existing ID → update that listing (sub-category = sheet, so
 moving a row to another sheet re-files it); unknown ID / duplicate ID / missing title or Looking-to → row reported,
-not saved. An empty cell clears the value. Listings are never deleted. Highlight "show on site" flags are
+not saved. **Status = "Delete"** on a row with an existing Listing ID removes that listing with its photos and
+brochure (irreversible; "Delete" is in the Status dropdown and reported as `report.deleted`). An empty cell
+clears the value. Highlight "show on site" flags are
 kept for existing keys, new values default to shown. **Photo links** are downloaded at import into UPLOAD_DIR (jpg/png/webp/gif, 8 MB, same as admin uploads);
 `property_images.source_url` keeps the link (column added by `ensureImageSourceColumn()`). Google Drive / Dropbox
 share links are first rewritten to direct image URLs (`lh3.googleusercontent.com/d/<id>`). A link already stored
@@ -176,7 +178,8 @@ on the viewer. This deters casual saving only — anyone viewing can still scree
 
 **Admin (`/adminvr/*`, in `routes/admin.js`; all auth-gated except install/login):**
 `GET/POST /install` (first-run master creation, self-bootstraps schema), `GET/POST /login`,
-`GET /logout`, `GET /dashboard`, `GET /properties`, `GET /properties/:id/status|feature|delete`,
+`GET /logout`, `GET /dashboard`, `GET /properties`, `GET /properties/:id/status|feature|delete`, `POST /properties/bulk-status` (multi-select status change
+from the list; checkboxes + "Apply to selected"),
 `GET/POST /property-edit` (add/edit, multer image upload ≤20),
 `GET /properties/:id/images/:imgId/delete` and `/properties/:id/images/prune` (master: remove one photo /
 all photo records whose file is missing), `GET/POST /change-password`,

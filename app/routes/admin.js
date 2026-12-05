@@ -134,6 +134,16 @@ router.get('/properties/:id/status', requireMaster, checkCsrf, async (req, res) 
   await pool.query('UPDATE properties SET status=? WHERE id=?', [s, +req.params.id]);
   res.redirect('/adminvr/properties');
 });
+// bulk status change for several selected listings
+router.post('/properties/bulk-status', requireMaster, checkCsrf, async (req, res) => {
+  const allowed = ['active', 'inactive', 'sold_out', 'rented_out'];
+  const s = allowed.includes(req.body.status) ? req.body.status : null;
+  let ids = req.body.ids || [];
+  if (!Array.isArray(ids)) ids = [ids];
+  ids = ids.map((x) => +x).filter((x) => x > 0);
+  if (s && ids.length) await pool.query('UPDATE properties SET status=? WHERE id IN (?)', [s, ids]);
+  res.redirect('/adminvr/properties');
+});
 router.get('/properties/:id/feature', requireMaster, checkCsrf, async (req, res) => {
   await pool.query('UPDATE properties SET featured = 1 - featured WHERE id=?', [+req.params.id]);
   res.redirect('/adminvr/properties');

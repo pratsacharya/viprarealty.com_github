@@ -32,7 +32,8 @@
   <p class="note ok">Import started. Large files with Google&nbsp;Drive folders and brochures download many files in the background and can take several minutes. <strong>Refresh this page</strong> to see the result — you don't need to upload again.</p>
 <% } %>
 <% if (importState && importState.running) { %>
-  <p class="note">⏳ Import in progress<%= importState.filename ? ' (' + importState.filename + ')' : '' %>, started <%= Math.max(1, Math.round((Date.now() - importState.startedAt) / 60000)) %> min ago. Photos and brochures are still downloading — refresh to check again.</p>
+  <p class="note">⏳ Import in progress<%= importState.filename ? ' (' + importState.filename + ')' : '' %>, started <%= Math.max(1, Math.round((Date.now() - importState.startedAt) / 60000)) %> min ago. Photos and brochures are still downloading — this page refreshes automatically.</p>
+  <script>setTimeout(function () { location.href = '/adminvr/import'; }, 15000);</script>
 <% } else if (importState && importState.error) { %>
   <p class="note err">Last import failed: <%= importState.error %></p>
 <% } else if (importState && importState.report) { %>

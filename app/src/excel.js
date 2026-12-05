@@ -24,7 +24,7 @@ const { diskPath, isLocal, isMissing } = require('./uploads');
 const { processImage, removeImage } = require('./images');
 const { setBrochure } = require('./brochures');
 
-const CITIES = ['Bangalore', 'Mumbai', 'Navi Mumbai', 'Thane'];
+const CITIES = ['Bengaluru', 'Mumbai', 'Navi Mumbai', 'Thane'];
 const STATUS = { active: 'Active', inactive: 'Inactive', sold_out: 'Sold out', rented_out: 'Rented out' };
 const STATUS_IN = Object.fromEntries(Object.entries(STATUS).map(([k, v]) => [v.toLowerCase(), k]));
 const MAX_ROWS = 1000;            // rows given dropdowns in the template
@@ -363,6 +363,7 @@ async function saveRow(val, defs, sub, userId, seen) {
   if (!val.project_title) missing.push('Property title');
   if (!stype) missing.push('Looking to (Rent or Buy)');
   if (missing.length) fail('missing ' + missing.join(', '));
+  if ((val.city || '').toLowerCase() === 'bangalore') val.city = 'Bengaluru'; // old files
   if (val.city && !CITIES.includes(val.city)) fail(`City "${val.city}" is not one of ${CITIES.join(', ')}`);
 
   const n = (k) => digitsOnly(val[k] || '');

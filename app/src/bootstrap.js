@@ -68,6 +68,11 @@ async function dropLegacyColumns() {
   }
 }
 
+// Rename legacy city value on existing listings (Bangalore -> Bengaluru). Idempotent.
+async function migrateCityNames() {
+  await pool.query("UPDATE properties SET city='Bengaluru' WHERE city='Bangalore'");
+}
+
 // Reconcile the live categories/sub-categories to CATEGORY_TREE:
 // add any missing, and remove any that are no longer in the tree AND not
 // referenced by a property. Idempotent — safe to run on every startup.
@@ -221,4 +226,4 @@ function dbMessage(e) {
   return msg;
 }
 
-module.exports = { ensureSchema, dbMessage, ensureCategoryTree, dropLegacyColumns, ensureFieldsTable, ensureMaintenanceColumn, ensureStampDutyColumn, ensureImageSourceColumn, ensureBrokerageLabelColumns, backfillHighlights, CATEGORY_TREE, RENAMED_SUBS };
+module.exports = { ensureSchema, dbMessage, ensureCategoryTree, dropLegacyColumns, ensureFieldsTable, ensureMaintenanceColumn, ensureStampDutyColumn, ensureImageSourceColumn, ensureBrokerageLabelColumns, migrateCityNames, backfillHighlights, CATEGORY_TREE, RENAMED_SUBS };

@@ -201,7 +201,7 @@ async function loadFormData() {
   const [subs] = await pool.query('SELECT * FROM sub_categories');
   subs.sort((a, b) => a.category_id - b.category_id ||
     ((SUB_ORDER[a.name] ?? 99) - (SUB_ORDER[b.name] ?? 99)));
-  return { cats, subs, cities: ['Bangalore', 'Mumbai', 'Navi Mumbai', 'Thane'],
+  return { cats, subs, cities: ['Bengaluru', 'Mumbai', 'Navi Mumbai', 'Thane'],
     catalog: { highlights: fields.HIGHLIGHTS, amenities: fields.AMENITIES, furnishings: fields.FURNISHINGS, furnished: fields.FURNISHED_VALUES } };
 }
 

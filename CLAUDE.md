@@ -4,7 +4,9 @@ Context for a coding agent continuing work on this repo. Read this before making
 
 ## 1. What this is
 
-A **property listing & enquiry website** for Vipra Realty, a real-estate consultancy in Bangalore.
+A **property listing & enquiry website** for Vipra Realty, a real-estate consultancy in Bengaluru.
+(City list / `CITIES` is Bengaluru, Mumbai, Navi Mumbai, Thane; old "Bangalore" data is migrated to
+"Bengaluru" on startup and still accepted on import.)
 It is **not a marketplace**: the owner (master admin) publishes listings; seekers browse and enquire.
 No buyer accounts, no payments. Two sides:
 

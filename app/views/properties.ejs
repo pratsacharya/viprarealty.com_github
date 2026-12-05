@@ -23,12 +23,12 @@
 <% } %>
 <table>
   <tr>
-    <% if (isMaster) { %><th><input type="checkbox" id="selall" title="Select all"></th><% } %>
+    <% if (isMaster) { %><th><input type="checkbox" id="selall" title="Select all" style="width:20px;height:20px;cursor:pointer;vertical-align:middle"></th><% } %>
     <th>Listing ID</th><th>Title</th><th>Type</th><th>City</th><th>Price</th><th>Status</th><th>Featured</th><th>Actions</th></tr>
   <% if (!rows.length) { %><tr><td class="muted" colspan="<%= isMaster ? 9 : 8 %>">No listings yet.</td></tr><% } %>
   <% rows.forEach(p => { const b = '/adminvr/properties/' + p.id; %>
     <tr>
-      <% if (isMaster) { %><td><input type="checkbox" name="ids" value="<%= p.id %>" form="bulkform" class="rowchk"></td><% } %>
+      <% if (isMaster) { %><td><input type="checkbox" name="ids" value="<%= p.id %>" form="bulkform" class="rowchk" style="width:20px;height:20px;cursor:pointer;vertical-align:middle"></td><% } %>
       <td><%= p.id %></td>
       <td><%= p.project_title || '—' %>
           <div class="muted"><%= p.cat || '' %><%= p.subcat ? (' · ' + p.subcat) : '' %></div></td>

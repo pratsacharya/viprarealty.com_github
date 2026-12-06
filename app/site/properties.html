@@ -70,10 +70,12 @@
             <select class="field field-sm" id="f-sub"><option value="">Any type</option></select>
           </div>
           <div class="group">
-            <span class="label">Budget (₹)</span>
-            <div class="budget-row">
-              <select class="field field-sm" id="f-min" aria-label="Minimum budget"><option value="">No min</option></select>
-              <select class="field field-sm" id="f-max" aria-label="Maximum budget"><option value="">No max</option></select>
+            <div class="between"><span class="label">Budget (₹)</span><span class="budget-out" id="f-budget-out">Any budget</span></div>
+            <div class="range-slider">
+              <div class="rs-track"></div>
+              <div class="rs-fill" id="f-budget-fill"></div>
+              <input type="range" id="f-min" aria-label="Minimum budget" min="0" max="1" value="0" step="1">
+              <input type="range" id="f-max" aria-label="Maximum budget" min="0" max="1" value="1" step="1">
             </div>
             <p class="hint"><span>Monthly rent for Rent, sale price for Buy.</span></p>
           </div>

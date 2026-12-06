@@ -185,7 +185,7 @@
     var all = [], page = 1;
     var url = new URLSearchParams(location.search);
     // prefill controls from URL
-    [['f-type', 'search_type'], ['f-cat', 'category'], ['f-city', 'city'], ['f-q', 'q'], ['f-min', 'min_price'], ['f-max', 'max_price'], ['f-sort', 'sort']].forEach(function (m) {
+    [['f-type', 'search_type'], ['f-cat', 'category'], ['f-city', 'city'], ['f-q', 'q'], ['f-sort', 'sort']].forEach(function (m) {
       var el = document.getElementById(m[0]); if (el && url.get(m[1])) el.value = url.get(m[1]);
     });
     syncChips();
@@ -194,9 +194,9 @@
     if (subEl && url.get('sub')) subEl.setAttribute('data-value', url.get('sub'));
     loadTree().then(function (tree) { wireCascade('f-cat', 'f-sub', tree); run(); });
 
-    // Budget dropdowns: options are built from the actual property prices, on a 1-2-5
-    // ladder that adapts to the Rent (monthly rent) vs Buy (sale price) scale.
-    var cacheRows = [], budgetBuilt = false;
+    // Budget range slider: thumbs snap to price brackets built from the actual
+    // property prices, on a 1-2-5 ladder that adapts to the Rent/Buy scale.
+    var cacheRows = [], budgetVals = [], budgetBuilt = false;
     var urlMin = url.get('min_price') || '', urlMax = url.get('max_price') || '';
     function effPrice(l) { return Number((l.search_type === 'Buy' ? l.sale_price : l.monthly_rent) || 0); }
     function ladder(max) {
@@ -211,27 +211,56 @@
       for (i = 0; i < L.length; i++) { if (L[i] >= hi) { e = i; break; } }     // bracket at/above the dearest
       return L.slice(s, e + 1);
     }
+    function snapIdx(target, dir) {
+      var n = budgetVals.length, i; if (!n) return 0;
+      if (dir === 'min') { for (i = 0; i < n; i++) if (budgetVals[i] >= target) return i; return 0; }
+      for (i = n - 1; i >= 0; i--) if (budgetVals[i] <= target) return i; return n - 1;
+    }
+    function budgetReadout() {
+      var minEl = document.getElementById('f-min'), maxEl = document.getElementById('f-max');
+      var out = document.getElementById('f-budget-out'), fill = document.getElementById('f-budget-fill');
+      if (!minEl || !maxEl) return;
+      var n = budgetVals.length;
+      if (!n) { if (out) out.textContent = 'No price data'; if (fill) { fill.style.left = '0'; fill.style.right = '100%'; } return; }
+      var iMin = +minEl.value, iMax = +maxEl.value, span = (n - 1) || 1;
+      if (out) {
+        if (iMin === 0 && iMax === n - 1) out.textContent = 'Any budget';
+        else if (iMin === 0) out.textContent = 'Up to ' + inrShort(budgetVals[iMax]);
+        else if (iMax === n - 1) out.textContent = inrShort(budgetVals[iMin]) + ' & up';
+        else out.textContent = inrShort(budgetVals[iMin]) + ' – ' + inrShort(budgetVals[iMax]);
+      }
+      if (fill) { fill.style.left = (iMin / span * 100) + '%'; fill.style.right = (100 - iMax / span * 100) + '%'; }
+    }
+    function budgetParam(which) {
+      var el = document.getElementById(which === 'min' ? 'f-min' : 'f-max'), n = budgetVals.length;
+      if (!n || !el) return '';
+      var i = +el.value;
+      if (which === 'min') return i <= 0 ? '' : String(budgetVals[i]);
+      return i >= n - 1 ? '' : String(budgetVals[i]);
+    }
     function buildBudget() {
-      var minSel = document.getElementById('f-min'), maxSel = document.getElementById('f-max');
-      if (!minSel || !maxSel) return;
-      var keepMin = budgetBuilt ? minSel.value : urlMin;
-      var keepMax = budgetBuilt ? maxSel.value : urlMax;
+      var minEl = document.getElementById('f-min'), maxEl = document.getElementById('f-max');
+      if (!minEl || !maxEl) return;
       var type = val('f-type');
       var prices = cacheRows.filter(function (l) { return (!type || l.search_type === type) && effPrice(l) > 0; }).map(effPrice);
-      var minOpts = '<option value="">No min</option>', maxOpts = '<option value="">No max</option>';
-      if (prices.length) {
-        var lo = Math.min.apply(null, prices), hi = Math.max.apply(null, prices);
-        budgetSteps(lo, hi).forEach(function (v) {
-          var o = '<option value="' + v + '">' + inrShort(v) + '</option>';
-          minOpts += o; maxOpts += o;
-        });
+      budgetVals = prices.length ? budgetSteps(Math.min.apply(null, prices), Math.max.apply(null, prices)) : [];
+      var n = budgetVals.length, last = n ? n - 1 : 1;
+      minEl.min = maxEl.min = 0; minEl.max = maxEl.max = last;
+      minEl.value = 0; maxEl.value = last;
+      if (!budgetBuilt && n) {   // honour ?min_price / ?max_price on first load
+        if (urlMin) minEl.value = snapIdx(+urlMin, 'min');
+        if (urlMax) maxEl.value = snapIdx(+urlMax, 'max');
       }
-      minSel.innerHTML = minOpts; maxSel.innerHTML = maxOpts;
-      if (keepMin && minSel.querySelector('option[value="' + keepMin + '"]')) minSel.value = keepMin;
-      if (keepMax && maxSel.querySelector('option[value="' + keepMax + '"]')) maxSel.value = keepMax;
+      minEl.disabled = maxEl.disabled = !n;
       budgetBuilt = true;
+      budgetReadout();
     }
     getListings({}).then(function (d) { cacheRows = d.listings || []; buildBudget(); }).catch(function () { });
+    (function () {
+      var minEl = document.getElementById('f-min'), maxEl = document.getElementById('f-max');
+      if (minEl) minEl.addEventListener('input', function () { if (+minEl.value > +maxEl.value) minEl.value = maxEl.value; budgetReadout(); });
+      if (maxEl) maxEl.addEventListener('input', function () { if (+maxEl.value < +minEl.value) maxEl.value = minEl.value; budgetReadout(); });
+    })();
 
     function val(id) { var el = document.getElementById(id); return el ? el.value : ''; }
     function num(id) { return String(val(id)).replace(/[^0-9]/g, ''); }
@@ -243,7 +272,7 @@
     function run() {
       var params = {
         search_type: val('f-type'), category: val('f-cat'), sub: val('f-sub'),
-        city: val('f-city'), q: val('f-q'), min_price: num('f-min'), max_price: num('f-max'), sort: val('f-sort'),
+        city: val('f-city'), q: val('f-q'), min_price: budgetParam('min'), max_price: budgetParam('max'), sort: val('f-sort'),
       };
       grid.innerHTML = '<p class="empty">Loading…</p>';
       getListings(params).then(function (d) {

@@ -228,8 +228,19 @@
       grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
 
-    var apply = document.getElementById('apply-filters');
-    if (apply) apply.addEventListener('click', function (e) { e.preventDefault(); syncChips(); run(); });
+    // Auto-apply: filtering happens as soon as a control changes (no Apply button).
+    function autoRun() { syncChips(); run(); }
+    var typeTimer;
+    function autoRunDebounced() { clearTimeout(typeTimer); typeTimer = setTimeout(autoRun, 350); }
+    ['f-city', 'f-type', 'f-sub'].forEach(function (id) {
+      var el = document.getElementById(id); if (el) el.addEventListener('change', autoRun);
+    });
+    // Category also rebuilds the sub-type list (cascade); defer so run() reads the rebuilt value.
+    var catEl = document.getElementById('f-cat');
+    if (catEl) catEl.addEventListener('change', function () { setTimeout(autoRun, 0); });
+    ['f-q', 'f-min', 'f-max'].forEach(function (id) {
+      var el = document.getElementById(id); if (el) el.addEventListener('input', autoRunDebounced);
+    });
     var reset = document.getElementById('reset-filters');
     if (reset) reset.addEventListener('click', function () {
       ['f-q', 'f-city', 'f-type', 'f-cat', 'f-min', 'f-max'].forEach(function (id) { var el = document.getElementById(id); if (el) el.value = ''; });

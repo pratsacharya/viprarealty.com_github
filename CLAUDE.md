@@ -206,8 +206,10 @@ all photo records whose file is missing), `GET/POST /change-password`,
 "Option A" theme (violet→teal logo colours, serif Fraunces headings, split hero with a CSS photo
 placeholder + stat chip, glass search panel, glossy cards, light brokerage band, gradient contact
 band). It is **scoped under `body.home`** and linked only from `index.html`, so Properties/Contact
-are unaffected. The hero visual is a CSS placeholder (`.hero-photo`) — drop a real `<img>` inside it
-to use a photo.
+are unaffected. The hero visual (`.hero-photo > #hero-img`) defaults to a free Unsplash building photo
+(Unsplash License, commercial use OK); `initHome()` swaps it for the first featured listing's own photo
+when one has an image. To pin a specific hero, replace the `#hero-img` src (a committed `assets/*` file
+is safest) or remove the swap in `initHome`.
 
 One IIFE with per-page inits run on `DOMContentLoaded`: `initHome`, `initProperties`, `initDetail`,
 `initContact`, `initEMI`. Each guards on a page-specific element so it's safe to run on every page.

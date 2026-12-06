@@ -161,6 +161,12 @@
       var ls = (d.listings || []).slice(0, 6);
       grid.innerHTML = ls.length ? ls.map(cardHTML).join('')
         : '<p class="empty">No listings yet — add some from the admin panel.</p>';
+      // Hero image: use the first listing that has a photo; otherwise keep the default.
+      var himg = document.getElementById('hero-img');
+      if (himg) {
+        var withImg = (d.listings || []).filter(function (l) { return l.images && l.images[0]; })[0];
+        if (withImg) { himg.src = imgSrc(withImg.images[0]); himg.alt = withImg.project_title || 'Featured property'; }
+      }
     }).catch(function () { grid.innerHTML = '<p class="empty">Could not load listings.</p>'; });
 
     loadTree().then(function (tree) { wireCascade('hero-cat', 'hero-sub', tree); });

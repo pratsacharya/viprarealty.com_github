@@ -194,64 +194,61 @@
     if (subEl && url.get('sub')) subEl.setAttribute('data-value', url.get('sub'));
     loadTree().then(function (tree) { wireCascade('f-cat', 'f-sub', tree); run(); });
 
-    // Budget range slider: thumbs snap to price brackets built from the actual
-    // property prices, on a 1-2-5 ladder that adapts to the Rent/Buy scale.
-    var cacheRows = [], budgetVals = [], budgetBuilt = false;
+    // Budget range slider: a fine continuous scale (≈100 positions, "nice" step)
+    // between the cheapest and dearest property, adapting to the Rent/Buy scale.
+    var cacheRows = [], budgetLo = 0, budgetHi = 0, budgetStep = 1, budgetReady = false, budgetBuilt = false;
     var urlMin = url.get('min_price') || '', urlMax = url.get('max_price') || '';
     function effPrice(l) { return Number((l.search_type === 'Buy' ? l.sale_price : l.monthly_rent) || 0); }
-    function ladder(max) {
-      var out = [], base = 1, m = [1, 2, 5];
-      while (base <= max * 10) { for (var i = 0; i < 3; i++) out.push(m[i] * base); base *= 10; }
-      return out; // 1,2,5,10,20,50,100,...
+    function niceStep(range) {
+      if (!(range > 0)) return 1;
+      var raw = range / 200, exp = Math.floor(Math.log10(raw)), base = Math.pow(10, exp), f = raw / base;
+      return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * base;
     }
-    function budgetSteps(lo, hi) {
-      if (!(hi > 0)) return [];
-      var L = ladder(hi), s = 0, e = L.length - 1, i;
-      for (i = 0; i < L.length; i++) { if (L[i] <= lo) s = i; else break; }   // bracket at/below the cheapest
-      for (i = 0; i < L.length; i++) { if (L[i] >= hi) { e = i; break; } }     // bracket at/above the dearest
-      return L.slice(s, e + 1);
-    }
-    function snapIdx(target, dir) {
-      var n = budgetVals.length, i; if (!n) return 0;
-      if (dir === 'min') { for (i = 0; i < n; i++) if (budgetVals[i] >= target) return i; return 0; }
-      for (i = n - 1; i >= 0; i--) if (budgetVals[i] <= target) return i; return n - 1;
-    }
+    function clampStep(v) { return Math.max(budgetLo, Math.min(budgetHi, Math.round(v / budgetStep) * budgetStep)); }
     function budgetReadout() {
       var minEl = document.getElementById('f-min'), maxEl = document.getElementById('f-max');
       var out = document.getElementById('f-budget-out'), fill = document.getElementById('f-budget-fill');
       if (!minEl || !maxEl) return;
-      var n = budgetVals.length;
-      if (!n) { if (out) out.textContent = 'No price data'; if (fill) { fill.style.left = '0'; fill.style.right = '100%'; } return; }
-      var iMin = +minEl.value, iMax = +maxEl.value, span = (n - 1) || 1;
+      if (!budgetReady) { if (out) out.textContent = 'No price data'; if (fill) { fill.style.left = '0'; fill.style.right = '100%'; } return; }
+      var lo = +minEl.value, hi = +maxEl.value, span = (budgetHi - budgetLo) || 1;
       if (out) {
-        if (iMin === 0 && iMax === n - 1) out.textContent = 'Any budget';
-        else if (iMin === 0) out.textContent = 'Up to ' + inrShort(budgetVals[iMax]);
-        else if (iMax === n - 1) out.textContent = inrShort(budgetVals[iMin]) + ' & up';
-        else out.textContent = inrShort(budgetVals[iMin]) + ' – ' + inrShort(budgetVals[iMax]);
+        if (lo <= budgetLo && hi >= budgetHi) out.textContent = 'Any budget';
+        else if (lo <= budgetLo) out.textContent = 'Up to ' + inrShort(hi);
+        else if (hi >= budgetHi) out.textContent = inrShort(lo) + ' & up';
+        else out.textContent = inrShort(lo) + ' – ' + inrShort(hi);
       }
-      if (fill) { fill.style.left = (iMin / span * 100) + '%'; fill.style.right = (100 - iMax / span * 100) + '%'; }
+      if (fill) { fill.style.left = ((lo - budgetLo) / span * 100) + '%'; fill.style.right = (100 - (hi - budgetLo) / span * 100) + '%'; }
     }
     function budgetParam(which) {
-      var el = document.getElementById(which === 'min' ? 'f-min' : 'f-max'), n = budgetVals.length;
-      if (!n || !el) return '';
-      var i = +el.value;
-      if (which === 'min') return i <= 0 ? '' : String(budgetVals[i]);
-      return i >= n - 1 ? '' : String(budgetVals[i]);
+      if (!budgetReady) return '';
+      var el = document.getElementById(which === 'min' ? 'f-min' : 'f-max'); if (!el) return '';
+      var v = +el.value;
+      if (which === 'min') return v <= budgetLo ? '' : String(v);
+      return v >= budgetHi ? '' : String(v);
     }
     function buildBudget() {
       var minEl = document.getElementById('f-min'), maxEl = document.getElementById('f-max');
       if (!minEl || !maxEl) return;
       var type = val('f-type');
       var prices = cacheRows.filter(function (l) { return (!type || l.search_type === type) && effPrice(l) > 0; }).map(effPrice);
-      budgetVals = prices.length ? budgetSteps(Math.min.apply(null, prices), Math.max.apply(null, prices)) : [];
-      var n = budgetVals.length, last = n ? n - 1 : 1;
-      minEl.min = maxEl.min = 0; minEl.max = maxEl.max = last;
-      minEl.value = 0; maxEl.value = last;
-      if (!budgetBuilt && n) {   // honour ?min_price / ?max_price on first load
-        if (urlMin) minEl.value = snapIdx(+urlMin, 'min');
-        if (urlMax) maxEl.value = snapIdx(+urlMax, 'max');
+      budgetReady = prices.length > 0;
+      if (!budgetReady) {
+        budgetLo = 0; budgetHi = 1; budgetStep = 1;
+        minEl.min = maxEl.min = 0; minEl.max = maxEl.max = 1; minEl.step = maxEl.step = 1;
+        minEl.value = 0; maxEl.value = 1; minEl.disabled = maxEl.disabled = true;
+        budgetBuilt = true; budgetReadout(); return;
       }
-      minEl.disabled = maxEl.disabled = !n;
+      var lo = Math.min.apply(null, prices), hi = Math.max.apply(null, prices);
+      budgetStep = niceStep(hi - lo || hi);
+      budgetLo = Math.floor(lo / budgetStep) * budgetStep;
+      budgetHi = Math.ceil(hi / budgetStep) * budgetStep;
+      if (budgetHi <= budgetLo) budgetHi = budgetLo + budgetStep;
+      minEl.min = maxEl.min = budgetLo; minEl.max = maxEl.max = budgetHi; minEl.step = maxEl.step = budgetStep;
+      minEl.value = budgetLo; maxEl.value = budgetHi; minEl.disabled = maxEl.disabled = false;
+      if (!budgetBuilt) {   // honour ?min_price / ?max_price on first load
+        if (urlMin) minEl.value = clampStep(+urlMin);
+        if (urlMax) maxEl.value = clampStep(+urlMax);
+      }
       budgetBuilt = true;
       budgetReadout();
     }

@@ -135,8 +135,9 @@ body.home .brokerage-band .fee .label { color: var(--vd); }
 body.home .brokerage-band .fee .big { color: var(--td); }
 
 /* ============ HOME-LOAN (EMI) — tighter spacing ============ */
-body.home .emi-section { padding-block: 52px; }
+body.home .emi-section { padding: 52px 0 28px; }
 body.home .emi-section .emi { padding: 22px; gap: 14px; }
+body.home .brokerage { padding-top: 32px; }
 
 /* ============ CONTACT BAND — glossy brand gradient ============ */
 body.home .band {

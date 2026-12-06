@@ -243,8 +243,13 @@ select.field.auto { width: auto; }
   position: fixed; right: 24px; bottom: 24px; z-index: 40; width: 54px; height: 54px; border-radius: 50%;
   background: var(--teal); color: #fff; display: flex; align-items: center; justify-content: center;
 }
-.wa-float:hover { background: var(--teal-dark); color: #fff; }
+.wa-float:hover { background: #2A8F8E; color: #fff; }
 .wa-float svg { width: 24px; height: 24px; }
+.wa-float { background: #3EB5B4; }
+
+/* WhatsApp buttons use the logo "Realty" teal (not the enquiry button, which stays btn-teal) */
+a[href*="wa.me"].btn { background: #3EB5B4; border-color: #3EB5B4; color: #fff; }
+a[href*="wa.me"].btn:hover { background: #2A8F8E; border-color: #2A8F8E; color: #fff; }
 
 /* Properties page */
 .page-head { background: var(--tint); }

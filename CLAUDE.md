@@ -202,6 +202,13 @@ all photo records whose file is missing), `GET/POST /change-password`,
 
 ## 8. Public site (`app/site/js/site.js`)
 
+**Styling:** shared `css/site.css`. The **home page** also loads `css/home.css` — a glossy
+"Option A" theme (violet→teal logo colours, serif Fraunces headings, split hero with a CSS photo
+placeholder + stat chip, glass search panel, glossy cards, light brokerage band, gradient contact
+band). It is **scoped under `body.home`** and linked only from `index.html`, so Properties/Contact
+are unaffected. The hero visual is a CSS placeholder (`.hero-photo`) — drop a real `<img>` inside it
+to use a photo.
+
 One IIFE with per-page inits run on `DOMContentLoaded`: `initHome`, `initProperties`, `initDetail`,
 `initContact`, `initEMI`. Each guards on a page-specific element so it's safe to run on every page.
 Data comes only from `/api/*`. Key pieces:

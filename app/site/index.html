@@ -7,10 +7,11 @@
 <meta name="description" content="Vipra Realty — rent and buy residential and commercial property in Bengaluru, Mumbai, Navi Mumbai and Thane. Personally verified listings, OTP-verified enquiries, WhatsApp support.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Inter:wght@400;500&family=Fraunces:ital,wght@0,500;0,600;1,500;1,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/home.css">
 </head>
-<body>
+<body class="home">
 <div class="page">
 
   <header class="site-header">
@@ -34,12 +35,20 @@
   <main>
     <!-- Hero -->
     <section class="hero">
-      <div class="wrap">
-        <div class="hero-media" role="img" aria-label="Featured property photograph">
-          <div class="hero-copy">
-            <p class="label">Bengaluru · Mumbai · Navi Mumbai · Thane</p>
-            <h1>Find the right space, residential or commercial.</h1>
-            <p>We help families, HNIs, NRIs and businesses rent or buy with first-hand market knowledge and personal attention at every step.</p>
+      <div class="wrap hero-split">
+        <div class="hero-text">
+          <p class="eyebrow">Bengaluru · Mumbai · Navi Mumbai · Thane</p>
+          <h1>Find the right space, <em>residential or commercial.</em></h1>
+          <p class="hero-sub">We help families, HNIs, NRIs and businesses rent or buy with first-hand market knowledge and personal attention at every step.</p>
+        </div>
+        <div class="hero-visual">
+          <div class="hero-photo" role="img" aria-label="Featured property">
+            <span class="sky"></span><span class="bldg"></span><span class="shine"></span>
+          </div>
+          <div class="statchip">
+            <div><div class="n">250+</div><div class="l">Listings</div></div>
+            <div class="sep"></div>
+            <div><div class="n t">1%</div><div class="l">Resale brokerage</div></div>
           </div>
         </div>
       </div>
@@ -58,7 +67,7 @@
             <input class="field" type="text" id="hero-q" placeholder="e.g. 3 BHK near Sarjapur under ₹50k">
           </label>
           <div class="span-2">
-            <a class="btn btn-ink btn-block" id="hero-search" href="properties.html">Search</a>
+            <a class="btn btn-grad btn-block" id="hero-search" href="properties.html">Search</a>
           </div>
         </form>
       </div>
@@ -158,28 +167,30 @@
     </section>
 
     <!-- Brokerage -->
-    <section class="section" style="border-top: 1px solid var(--line);">
+    <section class="section brokerage">
       <div class="wrap">
-        <div style="text-align: center; max-width: 560px; margin: 0 auto 36px;">
-          <p class="label" style="color: var(--teal);">Transparent fees</p>
-          <h2 class="h-section" style="margin-top: 14px;">Our Brokerage, upfront</h2>
-          <p class="lede" style="margin-top: 12px;">Standard market convention, no surprises. Rates can vary with the scale and complexity of a transaction.</p>
-        </div>
-        <div class="fees">
-          <div class="fee">
-            <p class="label">Sale - resale</p>
-            <p class="big">1 %</p>
-            <p>of property price. Paid by seller and buyer.</p>
+        <div class="brokerage-band">
+          <div class="bk-head">
+            <p class="label">Transparent fees</p>
+            <h2 class="h-section">Our Brokerage, upfront</h2>
+            <p class="lede">Standard market convention, no surprises. Rates can vary with the scale and complexity of a transaction.</p>
           </div>
-          <div class="fee">
-            <p class="label">New launch - under construction</p>
-            <p class="big">₹0</p>
-            <p>for the buyer. The developer pays at their discretion.</p>
-          </div>
-          <div class="fee">
-            <p class="label">Rentals</p>
-            <p class="big">1 Month</p>
-            <p>of rent on an 11-month agreement. Landlord or tenant.</p>
+          <div class="fees">
+            <div class="fee">
+              <p class="label">Sale - resale</p>
+              <p class="big">1 %</p>
+              <p>of property price. Paid by seller and buyer.</p>
+            </div>
+            <div class="fee">
+              <p class="label">New launch - under construction</p>
+              <p class="big">₹0</p>
+              <p>for the buyer. The developer pays at their discretion.</p>
+            </div>
+            <div class="fee">
+              <p class="label">Rentals</p>
+              <p class="big">1 Month</p>
+              <p>of rent on an 11-month agreement. Landlord or tenant.</p>
+            </div>
           </div>
         </div>
         <p class="muted" style="font-size: 13px; text-align: center; margin-top: 20px;">Long-term corporate leases may instead be a percentage of the total lease value over the tenure.</p>

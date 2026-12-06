@@ -270,6 +270,7 @@ select.field.auto { width: auto; }
 .pager button:hover { border-color: var(--ink); color: var(--ink); }
 .pager button[aria-current="page"] { background: var(--ink); color: #fff; border-color: var(--ink); }
 .pager button:disabled { opacity: .4; cursor: default; }
+.pager .ellip { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 40px; color: var(--muted-2); user-select: none; }
 
 /* Responsive */
 @media (max-width: 1024px) {
@@ -341,6 +342,7 @@ select.field.auto { width: auto; }
   .viewer-nav { top: auto; bottom: 8px; transform: none; }
   .pager { margin-top: 32px; gap: 6px 5px; }
   .pager button { width: 36px; height: 36px; }
+  .pager .ellip { height: 36px; min-width: 18px; }
 }
 .detail-layout { padding-block: 36px 72px; display: flex; gap: 48px; flex-wrap: wrap; align-items: flex-start; }
 .detail-main { flex: 999 1 560px; min-width: 0; }

@@ -255,7 +255,14 @@
       if (!pg) return;
       if (pages <= 1) { pg.innerHTML = ''; return; }
       var h = '<button type="button" data-page="' + (page - 1) + '" aria-label="Previous page"' + (page === 1 ? ' disabled' : '') + '>←</button>';
-      for (var i = 1; i <= pages; i++) h += '<button type="button" data-page="' + i + '"' + (i === page ? ' aria-current="page"' : '') + '>' + i + '</button>';
+      // Windowed page numbers: always first & last, plus current ±1, with … for the gaps.
+      var prev = 0;
+      for (var i = 1; i <= pages; i++) {
+        if (i !== 1 && i !== pages && (i < page - 1 || i > page + 1)) continue;
+        if (i - prev > 1) h += '<span class="ellip" aria-hidden="true">…</span>';
+        h += '<button type="button" data-page="' + i + '"' + (i === page ? ' aria-current="page"' : '') + '>' + i + '</button>';
+        prev = i;
+      }
       h += '<button type="button" data-page="' + (page + 1) + '" aria-label="Next page"' + (page === pages ? ' disabled' : '') + '>→</button>';
       pg.innerHTML = h;
     }

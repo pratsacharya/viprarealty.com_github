@@ -185,6 +185,45 @@
     if (subEl && url.get('sub')) subEl.setAttribute('data-value', url.get('sub'));
     loadTree().then(function (tree) { wireCascade('f-cat', 'f-sub', tree); run(); });
 
+    // Budget dropdowns: options are built from the actual property prices, on a 1-2-5
+    // ladder that adapts to the Rent (monthly rent) vs Buy (sale price) scale.
+    var cacheRows = [], budgetBuilt = false;
+    var urlMin = url.get('min_price') || '', urlMax = url.get('max_price') || '';
+    function effPrice(l) { return Number((l.search_type === 'Buy' ? l.sale_price : l.monthly_rent) || 0); }
+    function ladder(max) {
+      var out = [], base = 1, m = [1, 2, 5];
+      while (base <= max * 10) { for (var i = 0; i < 3; i++) out.push(m[i] * base); base *= 10; }
+      return out; // 1,2,5,10,20,50,100,...
+    }
+    function budgetSteps(lo, hi) {
+      if (!(hi > 0)) return [];
+      var L = ladder(hi), s = 0, e = L.length - 1, i;
+      for (i = 0; i < L.length; i++) { if (L[i] <= lo) s = i; else break; }   // bracket at/below the cheapest
+      for (i = 0; i < L.length; i++) { if (L[i] >= hi) { e = i; break; } }     // bracket at/above the dearest
+      return L.slice(s, e + 1);
+    }
+    function buildBudget() {
+      var minSel = document.getElementById('f-min'), maxSel = document.getElementById('f-max');
+      if (!minSel || !maxSel) return;
+      var keepMin = budgetBuilt ? minSel.value : urlMin;
+      var keepMax = budgetBuilt ? maxSel.value : urlMax;
+      var type = val('f-type');
+      var prices = cacheRows.filter(function (l) { return (!type || l.search_type === type) && effPrice(l) > 0; }).map(effPrice);
+      var minOpts = '<option value="">No min</option>', maxOpts = '<option value="">No max</option>';
+      if (prices.length) {
+        var lo = Math.min.apply(null, prices), hi = Math.max.apply(null, prices);
+        budgetSteps(lo, hi).forEach(function (v) {
+          var o = '<option value="' + v + '">' + inrShort(v) + '</option>';
+          minOpts += o; maxOpts += o;
+        });
+      }
+      minSel.innerHTML = minOpts; maxSel.innerHTML = maxOpts;
+      if (keepMin && minSel.querySelector('option[value="' + keepMin + '"]')) minSel.value = keepMin;
+      if (keepMax && maxSel.querySelector('option[value="' + keepMax + '"]')) maxSel.value = keepMax;
+      budgetBuilt = true;
+    }
+    getListings({}).then(function (d) { cacheRows = d.listings || []; buildBudget(); }).catch(function () { });
+
     function val(id) { var el = document.getElementById(id); return el ? el.value : ''; }
     function num(id) { return String(val(id)).replace(/[^0-9]/g, ''); }
     function syncChips() {
@@ -232,21 +271,23 @@
     function autoRun() { syncChips(); run(); }
     var typeTimer;
     function autoRunDebounced() { clearTimeout(typeTimer); typeTimer = setTimeout(autoRun, 350); }
-    ['f-city', 'f-type', 'f-sub'].forEach(function (id) {
+    ['f-city', 'f-sub', 'f-min', 'f-max'].forEach(function (id) {
       var el = document.getElementById(id); if (el) el.addEventListener('change', autoRun);
     });
+    // Looking-to also changes the price scale, so rebuild the budget ladder first.
+    var typeEl = document.getElementById('f-type');
+    if (typeEl) typeEl.addEventListener('change', function () { buildBudget(); autoRun(); });
     // Category also rebuilds the sub-type list (cascade); defer so run() reads the rebuilt value.
     var catEl = document.getElementById('f-cat');
     if (catEl) catEl.addEventListener('change', function () { setTimeout(autoRun, 0); });
-    ['f-q', 'f-min', 'f-max'].forEach(function (id) {
-      var el = document.getElementById(id); if (el) el.addEventListener('input', autoRunDebounced);
-    });
+    var qEl = document.getElementById('f-q');
+    if (qEl) qEl.addEventListener('input', autoRunDebounced);
     var reset = document.getElementById('reset-filters');
     if (reset) reset.addEventListener('click', function () {
       ['f-q', 'f-city', 'f-type', 'f-cat', 'f-min', 'f-max'].forEach(function (id) { var el = document.getElementById(id); if (el) el.value = ''; });
       var cat = document.getElementById('f-cat'); if (cat) cat.dispatchEvent(new Event('change'));
       var sort = document.getElementById('f-sort'); if (sort) sort.value = 'newest';
-      syncChips(); run();
+      buildBudget(); syncChips(); run();
     });
     var sortEl = document.getElementById('f-sort');
     if (sortEl) sortEl.addEventListener('change', run);

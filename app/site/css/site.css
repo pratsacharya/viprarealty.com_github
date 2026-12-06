@@ -113,7 +113,7 @@ select.field.auto { width: auto; }
 .site-header { background: #fff; border-bottom: 1px solid #EEF0F3; position: sticky; top: 0; z-index: 30; }
 .site-header .wrap { min-height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 24px 32px; flex-wrap: wrap; padding-block: 12px; }
 .brand img { height: 32px; width: auto; }
-.nav { display: flex; align-items: center; gap: 32px; font-size: 15px; font-weight: 500; }
+.nav { display: flex; align-items: center; gap: 32px; font-size: 15px; font-weight: 500; margin-left: auto; }
 .nav a { color: var(--muted); }
 .nav a:hover, .nav a[aria-current="page"] { color: var(--ink); }
 .header-actions { display: flex; align-items: center; gap: 12px; }

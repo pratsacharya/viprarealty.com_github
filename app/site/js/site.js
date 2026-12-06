@@ -70,6 +70,11 @@
     if (custom) return [custom, ''];
     return [l.search_type === 'Buy' ? 'For sale' : 'For rent', ''];
   }
+  function hlVal(l, key) {
+    var hs = l.highlights || [];
+    for (var i = 0; i < hs.length; i++) if (hs[i].key === key && hs[i].value) return String(hs[i].value);
+    return '';
+  }
   function specs(l) {
     var out = [];
     if (l.category === 'Residential') {
@@ -81,6 +86,10 @@
       if (l.floor_no != null) out.push(l.floor_no + ' Floor');
       if (l.ceiling_height) out.push(l.ceiling_height + ' ceiling');
     }
+    var floor = hlVal(l, 'floor');
+    if (floor && !out.some(function (s) { return /Floor/.test(s); })) out.push('Floor ' + floor);
+    var facing = hlVal(l, 'main_door_facing');
+    if (facing) out.push(facing + ' facing');
     return out;
   }
 

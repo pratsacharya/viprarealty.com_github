@@ -196,6 +196,8 @@ no listing has gets no checkbox, and the group hides when there are none. API: `
 Status in the admin form, all sub-categories. `bootstrap.ensureProjectNameColumn()` copies the old `project_name`
 highlight value once and deletes those highlight rows (it has no "show on site" flag any more: shown when filled).
 Shown in "Key details" on the detail page; matched by the `q` search; Excel column "Project Name" after Status.
+`docs/Vipra Realty - Listings Template.xlsx` is a saved copy of `buildWorkbook({ withData: false })`; regenerate it
+whenever columns change (the admin's template/export downloads are always built live).
 
 ## 7. Routes
 

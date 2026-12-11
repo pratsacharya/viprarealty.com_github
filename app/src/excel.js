@@ -187,6 +187,8 @@ function addInstructions(wb) {
     ['Delete a listing: set its Status to "Delete" (keep its Listing ID). The listing is removed along with its photos and brochure. This cannot be undone. Rows not in the file are left as they are.'],
     [''],
     ['Columns ending in "- Buy" or "- Rent" are only used for that kind of listing.'],
+    ['Unit Type (Flat, Villa, Pent House and Independent House sheets only): pick one of ' + fields.UNIT_TYPES.join(', ') + '. Visitors can filter by it on the Properties page.'],
+    ['Project Name: open text, on every sheet (e.g. Brigade El Dorado). Shown on the property page and found by the website search.'],
     ['Amenity columns: type Yes, or a number / note (e.g. 120 for Total Car Park). Leave blank if not available.'],
     ['Furnishing columns are used for Rent listings marked Semi-furnished or Fully furnished (Furnished for offices).'],
     ['Photo links: web links to photos, separated by commas. Photos uploaded in the admin are kept and are not listed here.'],
@@ -204,7 +206,7 @@ function addInstructions(wb) {
     cell.value = t; cell.alignment = { wrapText: true };
     if (font) cell.font = font;
   });
-  const key = ws.getCell('A20');
+  const key = ws.getCell('A' + (lines.length + 2));   // colour key, below the text
   key.value = 'Important field';
   key.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: GREEN } };
   key.font = { bold: true, color: { argb: 'FFFFFFFF' } };

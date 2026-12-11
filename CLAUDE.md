@@ -168,7 +168,11 @@ export → import round trip leaves the data identical (verified).
 Admin form field "Project brochure (PDF link)" and Excel column "Project brochure link". The link (Google
 Drive file → `drive.usercontent.google.com/download?...&confirm=t`, Dropbox → `dl=1`, or a direct PDF) is
 downloaded once (must start with `%PDF-`, ≤ 40 MB) into `UPLOAD_DIR/brochures`; `brochure_url` keeps the
-link, `brochure_file` the stored name. Same link again = no re-download; blank link = file removed; a failed
+link, `brochure_file` the stored name. **Stored by content hash and shared:** the file name is
+`b_<sha256>.pdf`, so one brochure linked on many listings is saved only once on disk; a link another
+listing has already downloaded is reused (no re-download), and a stored file is deleted only when the last
+listing referencing it drops it (`dropIfUnused`). Same link on the same listing = no re-download; blank link
+removes the brochure from that listing (the file is kept while any other listing still uses it); a failed
 download keeps the old brochure and is reported (admin: `?brochure_error=`; import: `report.warnings`).
 `/uploads/brochures` is blocked in `app.js`. The public API only gives `has_brochure`. On the detail page the
 "View Project Brochure" button (next to "About this property") swaps the photo gallery for a page-flip book

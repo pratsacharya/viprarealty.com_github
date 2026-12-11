@@ -46,8 +46,10 @@ async function download(link) {
     if (buf.length > MAX_PDF) return { error: 'the brochure is larger than 40 MB.' };
     if (buf.subarray(0, 5).toString('latin1') !== '%PDF-') return { error: NOT_PDF };
     fs.mkdirSync(DIR, { recursive: true });
-    const name = 'b_' + Date.now() + '_' + crypto.randomBytes(6).toString('hex') + '.pdf';
-    fs.writeFileSync(fileOf(name), buf);
+    // Name by content hash so the same PDF (one brochure linked on many
+    // listings) is stored only once on disk and shared between them.
+    const name = 'b_' + crypto.createHash('sha256').update(buf).digest('hex') + '.pdf';
+    if (!fs.existsSync(fileOf(name))) fs.writeFileSync(fileOf(name), buf);
     return { file: name };
   } catch (_) { return { error: NOT_PDF }; }
 }
@@ -55,23 +57,40 @@ async function download(link) {
 // Set a listing's brochure from a link (blank removes it). A link that is
 // already stored is not downloaded again. If the download fails, the listing
 // keeps its current brochure and { error } is returned.
+// Remove a stored file only when no listing references it any more — brochures
+// are shared by content, so several listings can point at the same file.
+async function dropIfUnused(name) {
+  if (!name) return;
+  const [[u]] = await pool.query('SELECT COUNT(*) AS n FROM properties WHERE brochure_file=?', [name]);
+  if (u.n === 0) { try { fs.unlinkSync(fileOf(name)); } catch (_) { /* ignore */ } }
+}
+
 async function setBrochure(pid, link) {
   link = String(link || '').trim().slice(0, 500);
   const [[cur]] = await pool.query('SELECT brochure_url, brochure_file FROM properties WHERE id=?', [pid]);
   if (!cur) return { error: 'listing not found' };
-  const drop = (name) => { if (name) try { fs.unlinkSync(fileOf(name)); } catch (_) { /* ignore */ } };
   if (!link) {
     if (cur.brochure_url || cur.brochure_file) {
       await pool.query('UPDATE properties SET brochure_url=NULL, brochure_file=NULL WHERE id=?', [pid]);
-      drop(cur.brochure_file);
+      await dropIfUnused(cur.brochure_file);
     }
     return { ok: true };
   }
   if (link === cur.brochure_url && exists(cur.brochure_file)) return { ok: true };
+  // Reuse a copy another listing already downloaded from the same link — no
+  // re-download and no second file on disk.
+  const [[shared]] = await pool.query(
+    'SELECT brochure_file FROM properties WHERE brochure_url=? AND brochure_file IS NOT NULL AND id<>? LIMIT 1',
+    [link, pid]);
+  if (shared && exists(shared.brochure_file)) {
+    await pool.query('UPDATE properties SET brochure_url=?, brochure_file=? WHERE id=?', [link, shared.brochure_file, pid]);
+    await dropIfUnused(cur.brochure_file);
+    return { ok: true };
+  }
   const got = await download(link);
   if (got.error) return got;
   await pool.query('UPDATE properties SET brochure_url=?, brochure_file=? WHERE id=?', [link, got.file, pid]);
-  drop(cur.brochure_file);
+  await dropIfUnused(cur.brochure_file);
   return { ok: true };
 }
 

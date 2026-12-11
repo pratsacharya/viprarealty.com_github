@@ -272,6 +272,7 @@ vulnerable versions exceljs 4.4.0 pulls in (GHSA-2756-j7rr-9464 zip slip, GHSA-c
 Side effect: exceljs's **streaming reader** (`ExcelJS.stream.xlsx.WorkbookReader`) does not work with unzipper 0.12 —
 the site doesn't use it (import uses `wb.xlsx.load`, which uses JSZip); keep it that way. Never run
 `npm audit fix --force`: it "fixes" by downgrading exceljs to 1.7.0.
+`mysql2` is ^3.26.6 (3.24.6 had SQL-injection and protocol advisories, GHSA-jxvc-9hcf-fw42 and others, Dec 2026).
 
 ## 12. Conventions
 

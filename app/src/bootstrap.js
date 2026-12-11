@@ -264,4 +264,35 @@ function dbMessage(e) {
   return msg;
 }
 
-module.exports = { ensureSchema, dbMessage, ensureCategoryTree, dropLegacyColumns, ensureFieldsTable, ensureMaintenanceColumn, ensureStampDutyColumn, ensureImageSourceColumn, ensureBrokerageLabelColumns, ensureUnitTypeColumn, ensureProjectNameColumn, migrateCityNames, backfillHighlights, CATEGORY_TREE, RENAMED_SUBS };
+// One-time: re-point existing brochures to content-hashed file names so copies
+// of the same PDF (one brochure linked on many listings) collapse to a single
+// file, then delete the leftover duplicate/orphan files. Idempotent — once a
+// listing's brochure_file is already a b_<sha256>.pdf name it is skipped.
+async function dedupeBrochures() {
+  const crypto = require('crypto');
+  const brod = require('./brochures');
+  const hashed = /^b_[0-9a-f]{64}\.pdf$/;
+  let moved = 0;
+  const [rows] = await pool.query('SELECT id, brochure_file FROM properties WHERE brochure_file IS NOT NULL');
+  for (const r of rows) {
+    const name = r.brochure_file;
+    if (!name || hashed.test(name)) continue;
+    let buf;
+    try { buf = fs.readFileSync(brod.fileOf(name)); } catch (_) { continue; } // file gone — leave the row
+    const target = 'b_' + crypto.createHash('sha256').update(buf).digest('hex') + '.pdf';
+    try { if (!fs.existsSync(brod.fileOf(target))) fs.writeFileSync(brod.fileOf(target), buf); } catch (_) { continue; }
+    await pool.query('UPDATE properties SET brochure_file=? WHERE id=?', [target, r.id]);
+    moved++;
+  }
+  // Remove any brochure file no listing references any more (old duplicates).
+  try {
+    const [refs] = await pool.query('SELECT DISTINCT brochure_file FROM properties WHERE brochure_file IS NOT NULL');
+    const keep = new Set(refs.map((x) => x.brochure_file));
+    for (const f of fs.readdirSync(brod.DIR)) {
+      if (/^b_.*\.pdf$/.test(f) && !keep.has(f)) { try { fs.unlinkSync(path.join(brod.DIR, f)); } catch (_) { /* ignore */ } }
+    }
+  } catch (_) { /* brochures dir may not exist yet */ }
+  return moved;
+}
+
+module.exports = { ensureSchema, dbMessage, ensureCategoryTree, dropLegacyColumns, ensureFieldsTable, ensureMaintenanceColumn, ensureStampDutyColumn, ensureImageSourceColumn, ensureBrokerageLabelColumns, ensureUnitTypeColumn, ensureProjectNameColumn, migrateCityNames, backfillHighlights, dedupeBrochures, CATEGORY_TREE, RENAMED_SUBS };

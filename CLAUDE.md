@@ -171,7 +171,9 @@ downloaded once (must start with `%PDF-`, ≤ 40 MB) into `UPLOAD_DIR/brochures`
 link, `brochure_file` the stored name. **Stored by content hash and shared:** the file name is
 `b_<sha256>.pdf`, so one brochure linked on many listings is saved only once on disk; a link another
 listing has already downloaded is reused (no re-download), and a stored file is deleted only when the last
-listing referencing it drops it (`dropIfUnused`). Same link on the same listing = no re-download; blank link
+listing referencing it drops it (`dropIfUnused`). `bootstrap.dedupeBrochures()` (startup, idempotent)
+re-points pre-existing listings to the hashed name — collapsing old per-listing duplicates to one file —
+then deletes any brochure file no listing references. Same link on the same listing = no re-download; blank link
 removes the brochure from that listing (the file is kept while any other listing still uses it); a failed
 download keeps the old brochure and is reported (admin: `?brochure_error=`; import: `report.warnings`).
 `/uploads/brochures` is blocked in `app.js`. The public API only gives `has_brochure`. On the detail page the

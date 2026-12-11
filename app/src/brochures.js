@@ -94,4 +94,4 @@ async function setBrochure(pid, link) {
   return { ok: true };
 }
 
-module.exports = { setBrochure, fileOf, exists, directPdfUrl };
+module.exports = { setBrochure, fileOf, exists, directPdfUrl, DIR };

@@ -232,7 +232,7 @@ select.field.auto { width: auto; }
 .footer-grid { padding-block: 56px 28px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 32px; }
 .footer-grid .label { color: #fff; margin-bottom: 6px; }
 .footer-grid .col { display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
-.footer-logo { display: inline-block; background: #fff; padding: 8px 12px; border-radius: var(--r-md); }
+.footer-logo { display: inline-block; background: #fff; padding: 11px 16px 6px; /* extra top offsets the p/y descenders so the words look centred */ border-radius: var(--r-md); }
 .footer-logo img { height: 30px; width: auto; display: block; }
 .footer-bar { border-top: 1px solid #1E242E; }
 .footer-bar .wrap { padding-block: 20px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13px; color: #8A93A1; }

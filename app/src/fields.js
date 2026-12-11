@@ -11,6 +11,9 @@
  * `rentOnly` / `buyOnly` limit a highlight to one search type (rent listings
  * enter maintenance in the price section instead).
  *
+ * UNIT_TYPES is not a highlight: it is properties.unit_type, chosen next to the
+ * sub-category for UNIT_TYPE_SUBS only.
+ *
  * `col` marks a highlight that also feeds a legacy properties column, which the
  * listing cards and filters still read.
  */
@@ -63,7 +66,6 @@ const PROJECT = [
   t('project_area', 'Project Area', { placeholder: '10 acres' }),
   t('total_towers', 'Total Towers'),
   t('total_units', 'Total Units'),
-  t('unit_types', 'Unit Type', { placeholder: '2, 3 & 4 BHK' }),   // key kept from when it was "Unit Types"
   t('tower_block', 'Tower / Block', { placeholder: 'Tower B' }),
   s('registration_status', 'Registration Status', ['Registered', 'Unregistered']),
   t('address', 'Address'),
@@ -173,6 +175,17 @@ const BY_TYPE = {
   ],
 };
 
+// Unit Type: a properties column (not a highlight), picked next to Sub-category
+// for these residential types only. Also a checkbox filter on the Properties page.
+const UNIT_TYPES = ['1BHK', '1.5BHK', '2BHK', '2.5BHK', '3BHK', '3.5BHK', '4BHK', '4.5BHK', '5BHK', '5.5BHK', '6BHK', '6.5BHK'];
+const UNIT_TYPE_SUBS = ['Flat', 'Villa', 'Pent House', 'Independent House'];
+const unitTypeApplies = (subName) => UNIT_TYPE_SUBS.includes(subName);
+// "2 BHK", "2bhk", "2.5 Bhk" -> "2BHK" / "2.5BHK"; anything else -> ''
+const normUnitType = (v) => {
+  const k = String(v == null ? '' : v).replace(/\s+/g, '').toUpperCase();
+  return UNIT_TYPES.find((u) => u === k) || '';
+};
+
 const HIGHLIGHTS = Object.fromEntries(Object.entries(BY_TYPE).map(([name, list]) => [name, [...list, ...PROJECT]]));
 
 const item = (label) => ({ key: label.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''), label });
@@ -231,6 +244,7 @@ function fromLegacy(subName, row) {
 }
 
 module.exports = {
+  UNIT_TYPES, UNIT_TYPE_SUBS, unitTypeApplies, normUnitType,
   HIGHLIGHTS, AMENITIES, FURNISHINGS, FURNISHED_VALUES, SYNC_COLS,
   highlightsFor, furnishingsApply, legacyColumns, fromLegacy,
 };

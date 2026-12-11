@@ -200,6 +200,31 @@
     if (subEl && url.get('sub')) subEl.setAttribute('data-value', url.get('sub'));
     loadTree().then(function (tree) { wireCascade('f-cat', 'f-sub', tree); run(); });
 
+    // Unit Type checkboxes: only the unit types that current listings actually have
+    // (for the chosen Looking to / Category / Property type). None -> group hidden.
+    var unitWant = (url.get('unit_type') || '').split(',').filter(Boolean), unitBuilt = false;
+    function unitParam() {
+      if (!unitBuilt) return unitWant.join(',');
+      return Array.prototype.map.call(document.querySelectorAll('#f-unit input:checked'), function (i) { return i.value; }).join(',');
+    }
+    function buildUnits() {
+      var box = document.getElementById('f-unit'), grp = document.getElementById('f-unit-group');
+      if (!box || !grp) return;
+      if (unitBuilt) unitWant = unitParam().split(',').filter(Boolean);
+      var type = val('f-type'), cat = val('f-cat'), sub = val('f-sub'), seen = {};
+      cacheRows.forEach(function (l) {
+        if (l.unit_type && (!type || l.search_type === type) && (!cat || l.category === cat) && (!sub || l.sub_category === sub)) seen[l.unit_type] = 1;
+      });
+      var units = Object.keys(seen).sort(function (a, b) { return parseFloat(a) - parseFloat(b); });
+      box.innerHTML = units.map(function (u) {
+        return '<label class="check"><input type="checkbox" value="' + esc(u) + '"' + (unitWant.indexOf(u) !== -1 ? ' checked' : '') + '> ' + esc(u) + '</label>';
+      }).join('');
+      grp.hidden = !units.length;
+      unitBuilt = true;
+    }
+    var unitBox = document.getElementById('f-unit');
+    if (unitBox) unitBox.addEventListener('change', function () { autoRun(); });
+
     // Budget range slider: a fine continuous scale (≈100 positions, "nice" step)
     // between the cheapest and dearest property, adapting to the Rent/Buy scale.
     var cacheRows = [], budgetLo = 0, budgetHi = 0, budgetStep = 1, budgetReady = false, budgetBuilt = false;
@@ -258,7 +283,11 @@
       budgetBuilt = true;
       budgetReadout();
     }
-    getListings({}).then(function (d) { cacheRows = d.listings || []; buildBudget(); }).catch(function () { });
+    getListings({}).then(function (d) {
+      cacheRows = d.listings || []; buildBudget();
+      var before = unitParam(); buildUnits();
+      if (unitParam() !== before) run();   // a ?unit_type= value with no listings was dropped
+    }).catch(function () { });
     (function () {
       var minEl = document.getElementById('f-min'), maxEl = document.getElementById('f-max');
       if (minEl) minEl.addEventListener('input', function () { if (+minEl.value > +maxEl.value) minEl.value = maxEl.value; budgetReadout(); });
@@ -275,6 +304,7 @@
     function run() {
       var params = {
         search_type: val('f-type'), category: val('f-cat'), sub: val('f-sub'),
+        unit_type: unitParam(),
         city: val('f-city'), q: val('f-q'), min_price: budgetParam('min'), max_price: budgetParam('max'), sort: val('f-sort'),
       };
       grid.innerHTML = '<p class="empty">Loading…</p>';
@@ -319,15 +349,17 @@
     function autoRun() { syncChips(); run(); }
     var typeTimer;
     function autoRunDebounced() { clearTimeout(typeTimer); typeTimer = setTimeout(autoRun, 350); }
-    ['f-city', 'f-sub', 'f-min', 'f-max'].forEach(function (id) {
+    ['f-city', 'f-min', 'f-max'].forEach(function (id) {
       var el = document.getElementById(id); if (el) el.addEventListener('change', autoRun);
     });
+    var subSel = document.getElementById('f-sub');
+    if (subSel) subSel.addEventListener('change', function () { buildUnits(); autoRun(); });
     // Looking-to also changes the price scale, so rebuild the budget ladder first.
     var typeEl = document.getElementById('f-type');
-    if (typeEl) typeEl.addEventListener('change', function () { buildBudget(); autoRun(); });
+    if (typeEl) typeEl.addEventListener('change', function () { buildBudget(); buildUnits(); autoRun(); });
     // Category also rebuilds the sub-type list (cascade); defer so run() reads the rebuilt value.
     var catEl = document.getElementById('f-cat');
-    if (catEl) catEl.addEventListener('change', function () { setTimeout(autoRun, 0); });
+    if (catEl) catEl.addEventListener('change', function () { setTimeout(function () { buildUnits(); autoRun(); }, 0); });
     var qEl = document.getElementById('f-q');
     if (qEl) qEl.addEventListener('input', autoRunDebounced);
     var reset = document.getElementById('reset-filters');
@@ -335,14 +367,15 @@
       ['f-q', 'f-city', 'f-type', 'f-cat', 'f-min', 'f-max'].forEach(function (id) { var el = document.getElementById(id); if (el) el.value = ''; });
       var cat = document.getElementById('f-cat'); if (cat) cat.dispatchEvent(new Event('change'));
       var sort = document.getElementById('f-sort'); if (sort) sort.value = 'newest';
-      buildBudget(); syncChips(); run();
+      document.querySelectorAll('#f-unit input').forEach(function (i) { i.checked = false; });
+      buildBudget(); buildUnits(); syncChips(); run();
     });
     var sortEl = document.getElementById('f-sort');
     if (sortEl) sortEl.addEventListener('change', run);
     document.querySelectorAll('[data-chip]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var t = document.getElementById('f-type'); if (t) t.value = btn.getAttribute('data-chip');
-        syncChips();
+        syncChips(); buildUnits();
         run();
       });
     });
@@ -453,6 +486,7 @@
       }
       var b = badge(l);
       setHTML('d-badges', '' +
+        (l.unit_type ? '<span class="badge badge-ink">' + esc(l.unit_type) + '</span>' : '') +
         (l.category ? '<span class="badge">' + esc(l.category + (l.sub_category ? ' · ' + l.sub_category : '')) + '</span>' : '') +
         (l.city ? '<span class="badge">' + esc(l.city) + '</span>' : ''));
       // Type-aware fields from the admin (already filtered to "show on site" + filled).

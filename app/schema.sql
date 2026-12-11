@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS properties (
   search_type ENUM('Rent','Buy') NOT NULL,
   category_id INT NULL,
   sub_category_id INT NULL,
+  unit_type VARCHAR(10) NULL,
   city VARCHAR(80) NULL,
   locality VARCHAR(190) NULL,
   sale_price BIGINT NULL,

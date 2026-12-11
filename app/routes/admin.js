@@ -194,7 +194,7 @@ router.get('/properties/:id/images/prune', requireMaster, checkCsrf, async (req,
 const PROP_FIELDS = ['project_title', 'description', 'search_type',
   'category_id', 'sub_category_id', 'unit_type', 'city', 'locality', 'sale_price', 'monthly_rent', 'deposit_amount', 'maintenance', 'down_payment', 'stamp_duty',
   'possession_date', 'available_from', 'brokerage', 'image_label', 'bedrooms', 'bathrooms', 'carpet_area', 'builtup_area', 'total_floors', 'floor_no',
-  'ceiling_height', 'status', 'featured'];
+  'ceiling_height', 'status', 'project_name', 'featured'];
 
 async function loadFormData() {
   const [cats] = await pool.query('SELECT * FROM categories ORDER BY id');
@@ -290,6 +290,7 @@ router.post('/property-edit', photoUpload, async (req, res) => {
     brokerage: str('brokerage').slice(0, 80) || null,
     image_label: str('image_label').slice(0, 40) || null,
     status: ['active', 'inactive', 'sold_out', 'rented_out'].includes(str('status')) ? str('status') : 'active',
+    project_name: str('project_name').slice(0, 190) || null,
     featured: req.body.featured ? 1 : 0,
   };
 

@@ -151,8 +151,8 @@ router.get('/listings', async (req, res) => {
   if (req.query.featured) where.push('p.featured=1');
   if (req.query.id) { where.push('p.id=?'); args.push(parseInt(req.query.id, 10)); }
   if (req.query.q) {
-    where.push('(p.project_title LIKE ? OR p.locality LIKE ? OR p.description LIKE ?)');
-    const like = '%' + req.query.q + '%'; args.push(like, like, like);
+    where.push('(p.project_title LIKE ? OR p.project_name LIKE ? OR p.locality LIKE ? OR p.description LIKE ?)');
+    const like = '%' + req.query.q + '%'; args.push(like, like, like, like);
   }
   // Budget: monthly rent for Rent listings, sale price for Buy listings
   const priceExpr = "CASE WHEN p.search_type='Buy' THEN p.sale_price ELSE p.monthly_rent END";

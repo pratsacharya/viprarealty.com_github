@@ -62,7 +62,6 @@ const VILLAS_COMMON = [
 // Project-level details, added at the end of every type's highlights
 // (the first four filled highlights stay the stat tiles on the property page).
 const PROJECT = [
-  t('project_name', 'Project Name', { placeholder: 'Brigade El Dorado' }),
   t('project_area', 'Project Area', { placeholder: '10 acres' }),
   t('total_towers', 'Total Towers'),
   t('total_units', 'Total Units'),

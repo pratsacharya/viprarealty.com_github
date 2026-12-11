@@ -557,6 +557,7 @@
       setHTML('d-details', [
         ['Looking to', l.search_type],
         ['Property type', l.sub_category],
+        ['Project name', l.project_name],
         ['Locality', l.locality], ['City', l.city],
         l.search_type === 'Buy' ? ['Expected possession', l.possession_date] : ['Available from', l.available_from],
         ['Down payment', l.down_payment ? inr(l.down_payment) : ''],

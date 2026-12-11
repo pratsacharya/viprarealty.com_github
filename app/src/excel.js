@@ -43,6 +43,7 @@ function columnsFor(subName) {
     ...(fields.unitTypeApplies(subName)
       ? [c('Unit Type', { kind: 'unit_type', list: fields.UNIT_TYPES, width: 12, note: 'One of: ' + fields.UNIT_TYPES.join(', ') + '.' })] : []),
     c('Status', { kind: 'status', req: true, list: [...Object.values(STATUS), 'Delete'], width: 13 }),
+    c('Project Name', { kind: 'project_name', width: 24 }),
     c('City', { kind: 'city', req: true, list: CITIES, width: 14 }),
     c('Locality / area', { kind: 'locality', req: true, width: 22 }),
     c('Featured on home page', { kind: 'featured', list: ['Yes', 'No'], width: 12 }),
@@ -77,12 +78,12 @@ function columnsFor(subName) {
   // green. Entries that don't apply to a sub-category are skipped. Photo links
   // always stays last; any other columns sit between the block and Photo links.
   const PRIORITY = [
-    ['id'], ['project_title'], ['search_type'], ['unit_type'], ['status'], ['city'], ['locality'],
+    ['id'], ['project_title'], ['search_type'], ['unit_type'], ['status'], ['project_name'], ['city'], ['locality'],
     ['featured'], ['description'], ['sale_price'], ['down_payment'], ['stamp_duty'],
     ['monthly_rent'], ['deposit_amount'], ['maintenance'], ['brokerage'],
     ['possession_date'], ['available_from'], ['image_label'],
     ['hl', 'carpet'], ['hl', 'builtup'], ['hl', 'super_builtup'],
-    ['hl', 'project_name'], ['hl', 'project_area'], ['hl', 'total_towers'],
+    ['hl', 'project_area'], ['hl', 'total_towers'],
     ['hl', 'total_units'], ['hl', 'tower_block'],
     ['hl', 'registration_status'], ['hl', 'address'],
   ];
@@ -186,6 +187,8 @@ function addInstructions(wb) {
     ['Delete a listing: set its Status to "Delete" (keep its Listing ID). The listing is removed along with its photos and brochure. This cannot be undone. Rows not in the file are left as they are.'],
     [''],
     ['Columns ending in "- Buy" or "- Rent" are only used for that kind of listing.'],
+    ['Unit Type (Flat, Villa, Pent House and Independent House sheets only): pick one of ' + fields.UNIT_TYPES.join(', ') + '. Visitors can filter by it on the Properties page.'],
+    ['Project Name: open text, on every sheet (e.g. Brigade El Dorado). Shown on the property page and found by the website search.'],
     ['Amenity columns: type Yes, or a number / note (e.g. 120 for Total Car Park). Leave blank if not available.'],
     ['Furnishing columns are used for Rent listings marked Semi-furnished or Fully furnished (Furnished for offices).'],
     ['Photo links: web links to photos, separated by commas. Photos uploaded in the admin are kept and are not listed here.'],
@@ -203,7 +206,7 @@ function addInstructions(wb) {
     cell.value = t; cell.alignment = { wrapText: true };
     if (font) cell.font = font;
   });
-  const key = ws.getCell('A20');
+  const key = ws.getCell('A' + (lines.length + 2));   // colour key, below the text
   key.value = 'Important field';
   key.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: GREEN } };
   key.font = { bold: true, color: { argb: 'FFFFFFFF' } };
@@ -380,6 +383,7 @@ async function saveRow(val, defs, sub, userId, seen) {
     possession_date: t('possession_date', 40), available_from: t('available_from', 40),
     brokerage: t('brokerage', 80), image_label: t('image_label', 40),
   };
+  if (has('project_name')) data.project_name = t('project_name', 190);
   // Unit Type: Flat / Villa / Pent House / Independent House only. Older files had
   // free text here ("2, 3 & 4 BHK"): a value that isn't one of the choices is left blank.
   const notes = [];

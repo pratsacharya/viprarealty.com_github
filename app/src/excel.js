@@ -40,6 +40,8 @@ function columnsFor(subName) {
     c('Listing ID', { kind: 'id', width: 12, note: 'Leave blank to add a new listing. Do not change the ID of an existing listing.' }),
     c('Property title', { kind: 'project_title', req: true, width: 34 }),
     c('Looking to', { kind: 'search_type', req: true, list: ['Rent', 'Buy'], width: 12 }),
+    ...(fields.unitTypeApplies(subName)
+      ? [c('Unit Type', { kind: 'unit_type', list: fields.UNIT_TYPES, width: 12, note: 'One of: ' + fields.UNIT_TYPES.join(', ') + '.' })] : []),
     c('Status', { kind: 'status', req: true, list: [...Object.values(STATUS), 'Delete'], width: 13 }),
     c('City', { kind: 'city', req: true, list: CITIES, width: 14 }),
     c('Locality / area', { kind: 'locality', req: true, width: 22 }),
@@ -75,13 +77,13 @@ function columnsFor(subName) {
   // green. Entries that don't apply to a sub-category are skipped. Photo links
   // always stays last; any other columns sit between the block and Photo links.
   const PRIORITY = [
-    ['id'], ['project_title'], ['search_type'], ['status'], ['city'], ['locality'],
+    ['id'], ['project_title'], ['search_type'], ['unit_type'], ['status'], ['city'], ['locality'],
     ['featured'], ['description'], ['sale_price'], ['down_payment'], ['stamp_duty'],
     ['monthly_rent'], ['deposit_amount'], ['maintenance'], ['brokerage'],
     ['possession_date'], ['available_from'], ['image_label'],
     ['hl', 'carpet'], ['hl', 'builtup'], ['hl', 'super_builtup'],
     ['hl', 'project_name'], ['hl', 'project_area'], ['hl', 'total_towers'],
-    ['hl', 'total_units'], ['hl', 'unit_types'], ['hl', 'tower_block'],
+    ['hl', 'total_units'], ['hl', 'tower_block'],
     ['hl', 'registration_status'], ['hl', 'address'],
   ];
   const hit = (col, [kind, key]) => col.kind === kind && (key === undefined || col.key === key);
@@ -242,7 +244,7 @@ async function importWorkbook(buffer, userId) {
     const byHeader = Object.fromEntries(defs.map((d) => [d.header.toLowerCase(), d]));
     byHeader['property id'] = byHeader['listing id'];           // older files: header was "Property ID"
     byHeader['possession date'] = { kind: 'possession_old' };   // older files: one column for both types
-    if (byHeader['unit type'] && !byHeader['unit types']) byHeader['unit types'] = byHeader['unit type'];   // older files: label was "Unit Types"
+    if (byHeader['unit type']) byHeader['unit types'] = byHeader['unit type'];   // older files: label was "Unit Types"
     const colMap = [];                      // column index -> def
     ws.getRow(1).eachCell((cell, i) => { const d = byHeader[cellText(cell).toLowerCase()]; if (d) colMap[i] = d; });
     if (!colMap.some((d) => d && d.kind === 'project_title')) {
@@ -378,6 +380,14 @@ async function saveRow(val, defs, sub, userId, seen) {
     possession_date: t('possession_date', 40), available_from: t('available_from', 40),
     brokerage: t('brokerage', 80), image_label: t('image_label', 40),
   };
+  // Unit Type: Flat / Villa / Pent House / Independent House only. Older files had
+  // free text here ("2, 3 & 4 BHK"): a value that isn't one of the choices is left blank.
+  const notes = [];
+  if (!fields.unitTypeApplies(sub.name)) data.unit_type = null;
+  else if (has('unit_type')) {
+    data.unit_type = fields.normUnitType(val.unit_type) || null;
+    if (val.unit_type && !data.unit_type) notes.push(`Unit Type "${val.unit_type}" is not one of ${fields.UNIT_TYPES.join(', ')}, left blank`);
+  }
   // a file from before the split has one "Possession date" column: use it for the row's type
   if ('possession_old' in val) {
     if (stype === 'Buy' && !('possession_date' in val)) data.possession_date = t('possession_old', 40);
@@ -422,7 +432,7 @@ async function saveRow(val, defs, sub, userId, seen) {
   const OWN = /^https?:\/\/(www\.)?viprarealty\.com\/uploads\//i;
   // A Google Drive folder link brings in every photo in that folder.
   const rawOf = {};                           // direct link -> link as typed, for messages
-  const badLinks = [], fetched = [];          // badLinks: messages; fetched: { key, file }
+  const badLinks = notes, fetched = [];          // badLinks: messages; fetched: { key, file }
   let links = null, folderFailed = false;
   if (has('photos')) {
     const keys = [];

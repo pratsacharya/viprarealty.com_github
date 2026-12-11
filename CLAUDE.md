@@ -67,7 +67,7 @@ Tables: `users`, `categories`, `sub_categories`, `properties`, `property_images`
 `otp_logs`, `import_batches`, `property_fields` (see 6a).
 
 **`properties` key columns:** `project_title` (the single **Property Title** — the listing headline),
-`description`, `search_type` ENUM('Rent','Buy'), `category_id`, `sub_category_id`, `city`, `locality`,
+`description`, `search_type` ENUM('Rent','Buy'), `category_id`, `sub_category_id`, `unit_type` (see 6d), `city`, `locality`,
 `sale_price`, `monthly_rent`, `deposit_amount`, `down_payment`, `possession_date` (Buy only, shown as
 "Expected possession"), `available_from` (Rent only, "Available from"), `brokerage`
 (text, Rent and Buy, shown in the price breakdown), `image_label` (text on the photo instead of
@@ -110,7 +110,7 @@ Extra listing fields are a **fixed catalog in code**; values live in `property_f
 
 - **Highlights** — one set per sub-category (`HIGHLIGHTS['Office Space']`, …). Each has a key, label,
   `text`/`select` type; per listing a value + "show on site" flag. `rentOnly` fields appear for Rent only.
-- **Project details** (`PROJECT` in fields.js) — Project Name, Project Area, Total Towers, Total Units, Unit Type (key `unit_types`; old "Unit Types" Excel header still imports),
+- **Project details** (`PROJECT` in fields.js) — Project Name, Project Area, Total Towers, Total Units,
   Tower / Block, Registration Status (Registered / Unregistered), Address, Landmark, Project Scale, Project RERA Number, Nearest Metro Station: highlights appended to every type
   (`HIGHLIGHTS` = `BY_TYPE` + `PROJECT`), so the first-four stat tiles are unchanged.
 - **Amenities** — one list for all types; tick + optional value.
@@ -180,6 +180,18 @@ with a one-time key (`X-Brochure-Key`), `no-store`; right-click, drag, copy, Ctr
 on the viewer. This deters casual saving only — anyone viewing can still screenshot. Admin view (real PDF):
 `GET /adminvr/properties/:id/brochure`.
 
+## 6d. Unit Type (`properties.unit_type`)
+
+Dropdown **next to Sub-category** in the admin form, shown only for `UNIT_TYPE_SUBS` (Flat, Villa, Pent House,
+Independent House); choices `UNIT_TYPES` in fields.js (1BHK … 6.5BHK, half steps). Saved as NULL for any other
+sub-category. `normUnitType()` accepts "2 BHK" / "2bhk". It replaced the free-text Project highlight `unit_types`:
+`bootstrap.ensureUnitTypeColumn()` adds the column and copies an old highlight value once when it matches a choice
+(free text like "2, 3 & 4 BHK" is left for the admin to pick). Excel: "Unit Type" column (dropdown, primary block,
+after Looking to) on those four sheets only; a value that isn't a choice is left blank and reported in `report.warnings`.
+Public site: dark badge before the "Residential · Flat" badge on the detail page; **Unit type** checkboxes on the
+properties filter, built from the loaded listings for the current Looking to / Category / Property type — a unit type
+no listing has gets no checkbox, and the group hides when there are none. API: `/api/listings?unit_type=2BHK,3BHK` (any of).
+
 ## 7. Routes
 
 **Admin (`/adminvr/*`, in `routes/admin.js`; all auth-gated except install/login):**
@@ -195,7 +207,7 @@ all photo records whose file is missing), `GET/POST /change-password`,
 
 **Public API (`/api/*`, in `routes/api.js`):**
 - `GET /categories` — category→sub-category tree.
-- `GET /listings` — filters: `search_type, city, category, sub, q, id, featured`; returns active
+- `GET /listings` — filters: `search_type, city, category, sub, unit_type` (comma list), `q, id, featured`; returns active
   listings with an `images[]` array. Photo records whose file is missing on disk are left out.
 - `POST /enquiry` — creates an enquiry + issues a **4-digit OTP** (MSG91 SMS if configured).
 - `POST /verify-otp` — verifies within 10 min, notifies master, sends a thank-you.

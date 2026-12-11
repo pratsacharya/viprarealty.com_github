@@ -185,6 +185,27 @@ async function ensureImageSourceColumn() {
   if (n === 0) await pool.query('ALTER TABLE property_images ADD COLUMN source_url VARCHAR(500) NULL AFTER file_path');
 }
 
+// Unit Type moved from the Project highlights ("unit_types", free text) to
+// properties.unit_type, a dropdown next to Sub-category (Flat, Villa, Pent House,
+// Independent House). Add the column if missing, then copy an old highlight value
+// across once where it is one of the choices ("2 BHK" -> "2BHK"). Values that
+// don't match (e.g. "2, 3 & 4 BHK") are left for the admin to pick.
+async function ensureUnitTypeColumn() {
+  const [[{ n }]] = await pool.query(
+    "SELECT COUNT(*) n FROM information_schema.COLUMNS " +
+      "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='properties' AND COLUMN_NAME='unit_type'");
+  if (n === 0) await pool.query('ALTER TABLE properties ADD COLUMN unit_type VARCHAR(10) NULL AFTER sub_category_id');
+  const [rows] = await pool.query(
+    `SELECT p.id, s.name sub_name, f.value FROM properties p
+       JOIN sub_categories s ON s.id=p.sub_category_id
+       JOIN property_fields f ON f.property_id=p.id AND f.grp='highlight' AND f.field_key='unit_types'
+     WHERE p.unit_type IS NULL`);
+  for (const r of rows) {
+    const u = fields.unitTypeApplies(r.sub_name) && fields.normUnitType(r.value);
+    if (u) await pool.query('UPDATE properties SET unit_type=? WHERE id=? AND unit_type IS NULL', [u, r.id]);
+  }
+}
+
 // Copy the old spec columns (bedrooms, carpet area, floor, ...) into highlight
 // rows for listings that have none yet — existing listings and CSV imports.
 // Idempotent: a listing with any highlight row is left alone.
@@ -226,4 +247,4 @@ function dbMessage(e) {
   return msg;
 }
 
-module.exports = { ensureSchema, dbMessage, ensureCategoryTree, dropLegacyColumns, ensureFieldsTable, ensureMaintenanceColumn, ensureStampDutyColumn, ensureImageSourceColumn, ensureBrokerageLabelColumns, migrateCityNames, backfillHighlights, CATEGORY_TREE, RENAMED_SUBS };
+module.exports = { ensureSchema, dbMessage, ensureCategoryTree, dropLegacyColumns, ensureFieldsTable, ensureMaintenanceColumn, ensureStampDutyColumn, ensureImageSourceColumn, ensureBrokerageLabelColumns, ensureUnitTypeColumn, migrateCityNames, backfillHighlights, CATEGORY_TREE, RENAMED_SUBS };

@@ -192,7 +192,7 @@ router.get('/properties/:id/images/prune', requireMaster, checkCsrf, async (req,
 
 // ---------- add / edit ----------
 const PROP_FIELDS = ['project_title', 'description', 'search_type',
-  'category_id', 'sub_category_id', 'city', 'locality', 'sale_price', 'monthly_rent', 'deposit_amount', 'maintenance', 'down_payment', 'stamp_duty',
+  'category_id', 'sub_category_id', 'unit_type', 'city', 'locality', 'sale_price', 'monthly_rent', 'deposit_amount', 'maintenance', 'down_payment', 'stamp_duty',
   'possession_date', 'available_from', 'brokerage', 'image_label', 'bedrooms', 'bathrooms', 'carpet_area', 'builtup_area', 'total_floors', 'floor_no',
   'ceiling_height', 'status', 'featured'];
 
@@ -202,6 +202,7 @@ async function loadFormData() {
   subs.sort((a, b) => a.category_id - b.category_id ||
     ((SUB_ORDER[a.name] ?? 99) - (SUB_ORDER[b.name] ?? 99)));
   return { cats, subs, cities: ['Bengaluru', 'Mumbai', 'Navi Mumbai', 'Thane'],
+    unitTypes: fields.UNIT_TYPES, unitTypeSubs: fields.UNIT_TYPE_SUBS,
     catalog: { highlights: fields.HIGHLIGHTS, amenities: fields.AMENITIES, furnishings: fields.FURNISHINGS, furnished: fields.FURNISHED_VALUES } };
 }
 
@@ -299,6 +300,8 @@ router.post('/property-edit', photoUpload, async (req, res) => {
   // extra fields for this listing's type; the old spec columns follow the highlights
   const [[subRow]] = await pool.query('SELECT name FROM sub_categories WHERE id=?', [data.sub_category_id || 0]);
   const subName = subRow ? subRow.name : '';
+  // Unit Type only for Flat / Villa / Pent House / Independent House
+  data.unit_type = fields.unitTypeApplies(subName) ? (fields.normUnitType(str('unit_type')) || null) : null;
   const fv = readFieldValues(req.body, subName, data.search_type);
   if (subName) {
     Object.assign(data, fields.legacyColumns(subName,

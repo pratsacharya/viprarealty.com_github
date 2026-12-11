@@ -14,6 +14,8 @@
       <label>Category<select name="category_id"><option value="">—</option>
         <% cats.forEach(c => { %><option value="<%= c.id %>" <%= String(v('category_id'))===String(c.id)?'selected':'' %>><%= c.name %></option><% }) %></select></label>
       <label>Sub-category<select name="sub_category_id" id="sub_category_id"><option value="">—</option></select></label>
+      <label id="unit_type_wrap" hidden>Unit Type<select name="unit_type" id="unit_type"><option value="">—</option>
+        <% unitTypes.forEach(u => { %><option <%= v('unit_type')===u?'selected':'' %>><%= u %></option><% }) %></select></label>
       <label>Status<select name="status">
         <% Object.entries({active:'Active',inactive:'Inactive',sold_out:'Sold out',rented_out:'Rented out'}).forEach(([k,lbl]) => { %>
           <option value="<%= k %>" <%= v('status')===k?'selected':'' %>><%= lbl %></option><% }) %></select></label>
@@ -103,6 +105,7 @@
 </form>
 <script>
 (function () {
+  var UNIT_SUBS = <%- JSON.stringify(unitTypeSubs) %>;
   var SUBS = <%- JSON.stringify(subs.map(s => ({ id: s.id, cat: s.category_id, name: s.name }))).replace(/</g, '\\u003c') %>;
   var CATALOG = <%- JSON.stringify(catalog).replace(/</g, '\\u003c') %>;
   var state = <%- JSON.stringify(fv.highlight).replace(/</g, '\\u003c') %>;   // key -> {value, display}
@@ -125,6 +128,13 @@
   function subName() {
     var s = SUBS.filter(function (x) { return String(x.id) === String(subSel.value); })[0];
     return s ? s.name : '';
+  }
+
+  // Unit Type sits next to Sub-category, only for Flat / Villa / Pent House / Independent House.
+  function unitType() {
+    var on = UNIT_SUBS.indexOf(subName()) !== -1;
+    $('unit_type_wrap').hidden = !on;
+    $('unit_type').disabled = !on;   // not submitted when hidden
   }
 
   // Highlights: one row per field of the selected type; typed values survive a type change.
@@ -188,10 +198,10 @@
     });
   }
 
-  catSel.addEventListener('change', function () { current = ''; fillSubs(); renderHighlights(); });
-  subSel.addEventListener('change', renderHighlights);
+  catSel.addEventListener('change', function () { current = ''; fillSubs(); renderHighlights(); unitType(); });
+  subSel.addEventListener('change', function () { renderHighlights(); unitType(); });
   typeSel.addEventListener('change', function () { renderHighlights(); priceFields(); });
-  fillSubs(); renderHighlights(); priceFields();
+  fillSubs(); renderHighlights(); priceFields(); unitType();
 })();
 </script>
 <%- include('partials/footer') %>

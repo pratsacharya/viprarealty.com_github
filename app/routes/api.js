@@ -143,6 +143,11 @@ router.get('/listings', async (req, res) => {
   for (const [k, col] of Object.entries(eq)) if (req.query[k]) { where.push(`${col}=?`); args.push(req.query[k]); }
   if (req.query.category) { where.push('c.name=?'); args.push(req.query.category); }
   if (req.query.sub) { where.push('s.name=?'); args.push(req.query.sub); }
+  // Unit Type checkboxes: unit_type=2BHK,3BHK (any of them)
+  if (req.query.unit_type) {
+    const units = String(req.query.unit_type).split(',').map(fields.normUnitType).filter(Boolean);
+    if (units.length) { where.push('p.unit_type IN (?)'); args.push(units); }
+  }
   if (req.query.featured) where.push('p.featured=1');
   if (req.query.id) { where.push('p.id=?'); args.push(parseInt(req.query.id, 10)); }
   if (req.query.q) {

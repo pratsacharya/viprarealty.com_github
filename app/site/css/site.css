@@ -259,6 +259,9 @@ a[href*="wa.me"].btn:hover { background: #2A8F8E; border-color: #2A8F8E; color: 
 .listing-layout { padding-block: 40px 72px; display: flex; gap: 48px; flex-wrap: wrap; align-items: flex-start; }
 .filters { flex: 1 1 240px; max-width: 280px; min-width: 0; display: flex; flex-direction: column; gap: 28px; position: sticky; top: 96px; align-self: flex-start; max-height: calc(100vh - 120px); overflow-y: auto; }
 .filters .group > .label { display: block; margin-bottom: 8px; }
+.unit-checks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 8px; }
+.unit-checks .check { padding: 4px 0; font-size: 13px; gap: 6px; }
+.unit-checks .check input { width: 16px; height: 16px; }
 .filters .between { display: flex; justify-content: space-between; align-items: baseline; }
 .filters .hint { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 4px; }
 .budget-row { display: flex; gap: 8px; margin-top: 10px; }

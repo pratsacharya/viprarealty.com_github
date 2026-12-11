@@ -43,6 +43,7 @@ function columnsFor(subName) {
     ...(fields.unitTypeApplies(subName)
       ? [c('Unit Type', { kind: 'unit_type', list: fields.UNIT_TYPES, width: 12, note: 'One of: ' + fields.UNIT_TYPES.join(', ') + '.' })] : []),
     c('Status', { kind: 'status', req: true, list: [...Object.values(STATUS), 'Delete'], width: 13 }),
+    c('Project Name', { kind: 'project_name', width: 24 }),
     c('City', { kind: 'city', req: true, list: CITIES, width: 14 }),
     c('Locality / area', { kind: 'locality', req: true, width: 22 }),
     c('Featured on home page', { kind: 'featured', list: ['Yes', 'No'], width: 12 }),
@@ -77,12 +78,12 @@ function columnsFor(subName) {
   // green. Entries that don't apply to a sub-category are skipped. Photo links
   // always stays last; any other columns sit between the block and Photo links.
   const PRIORITY = [
-    ['id'], ['project_title'], ['search_type'], ['unit_type'], ['status'], ['city'], ['locality'],
+    ['id'], ['project_title'], ['search_type'], ['unit_type'], ['status'], ['project_name'], ['city'], ['locality'],
     ['featured'], ['description'], ['sale_price'], ['down_payment'], ['stamp_duty'],
     ['monthly_rent'], ['deposit_amount'], ['maintenance'], ['brokerage'],
     ['possession_date'], ['available_from'], ['image_label'],
     ['hl', 'carpet'], ['hl', 'builtup'], ['hl', 'super_builtup'],
-    ['hl', 'project_name'], ['hl', 'project_area'], ['hl', 'total_towers'],
+    ['hl', 'project_area'], ['hl', 'total_towers'],
     ['hl', 'total_units'], ['hl', 'tower_block'],
     ['hl', 'registration_status'], ['hl', 'address'],
   ];
@@ -380,6 +381,7 @@ async function saveRow(val, defs, sub, userId, seen) {
     possession_date: t('possession_date', 40), available_from: t('available_from', 40),
     brokerage: t('brokerage', 80), image_label: t('image_label', 40),
   };
+  if (has('project_name')) data.project_name = t('project_name', 190);
   // Unit Type: Flat / Villa / Pent House / Independent House only. Older files had
   // free text here ("2, 3 & 4 BHK"): a value that isn't one of the choices is left blank.
   const notes = [];

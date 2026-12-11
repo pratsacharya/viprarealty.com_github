@@ -206,6 +206,23 @@ async function ensureUnitTypeColumn() {
   }
 }
 
+// Project Name moved from the Project highlights to properties.project_name, an
+// open text box next to Status. Add the column if missing, then copy an old
+// highlight value across once.
+async function ensureProjectNameColumn() {
+  const [[{ n }]] = await pool.query(
+    "SELECT COUNT(*) n FROM information_schema.COLUMNS " +
+      "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='properties' AND COLUMN_NAME='project_name'");
+  if (n === 0) await pool.query('ALTER TABLE properties ADD COLUMN project_name VARCHAR(190) NULL AFTER status');
+  await pool.query(
+    `UPDATE properties p JOIN property_fields f
+       ON f.property_id=p.id AND f.grp='highlight' AND f.field_key='project_name' AND f.value<>''
+     SET p.project_name=LEFT(f.value, 190)
+     WHERE p.project_name IS NULL OR p.project_name=''`);
+  // the highlight row is retired: drop it so a later clear in admin/import isn't undone
+  await pool.query("DELETE FROM property_fields WHERE grp='highlight' AND field_key='project_name'");
+}
+
 // Copy the old spec columns (bedrooms, carpet area, floor, ...) into highlight
 // rows for listings that have none yet — existing listings and CSV imports.
 // Idempotent: a listing with any highlight row is left alone.
@@ -247,4 +264,4 @@ function dbMessage(e) {
   return msg;
 }
 
-module.exports = { ensureSchema, dbMessage, ensureCategoryTree, dropLegacyColumns, ensureFieldsTable, ensureMaintenanceColumn, ensureStampDutyColumn, ensureImageSourceColumn, ensureBrokerageLabelColumns, ensureUnitTypeColumn, migrateCityNames, backfillHighlights, CATEGORY_TREE, RENAMED_SUBS };
+module.exports = { ensureSchema, dbMessage, ensureCategoryTree, dropLegacyColumns, ensureFieldsTable, ensureMaintenanceColumn, ensureStampDutyColumn, ensureImageSourceColumn, ensureBrokerageLabelColumns, ensureUnitTypeColumn, ensureProjectNameColumn, migrateCityNames, backfillHighlights, CATEGORY_TREE, RENAMED_SUBS };

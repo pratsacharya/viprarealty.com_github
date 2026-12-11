@@ -67,7 +67,7 @@ Tables: `users`, `categories`, `sub_categories`, `properties`, `property_images`
 `otp_logs`, `import_batches`, `property_fields` (see 6a).
 
 **`properties` key columns:** `project_title` (the single **Property Title** — the listing headline),
-`description`, `search_type` ENUM('Rent','Buy'), `category_id`, `sub_category_id`, `unit_type` (see 6d), `city`, `locality`,
+`description`, `search_type` ENUM('Rent','Buy'), `category_id`, `sub_category_id`, `unit_type` (see 6d), `project_name` (open text next to Status in the admin form; see 6d), `city`, `locality`,
 `sale_price`, `monthly_rent`, `deposit_amount`, `down_payment`, `possession_date` (Buy only, shown as
 "Expected possession"), `available_from` (Rent only, "Available from"), `brokerage`
 (text, Rent and Buy, shown in the price breakdown), `image_label` (text on the photo instead of
@@ -110,7 +110,7 @@ Extra listing fields are a **fixed catalog in code**; values live in `property_f
 
 - **Highlights** — one set per sub-category (`HIGHLIGHTS['Office Space']`, …). Each has a key, label,
   `text`/`select` type; per listing a value + "show on site" flag. `rentOnly` fields appear for Rent only.
-- **Project details** (`PROJECT` in fields.js) — Project Name, Project Area, Total Towers, Total Units,
+- **Project details** (`PROJECT` in fields.js) — Project Area, Total Towers, Total Units,
   Tower / Block, Registration Status (Registered / Unregistered), Address, Landmark, Project Scale, Project RERA Number, Nearest Metro Station: highlights appended to every type
   (`HIGHLIGHTS` = `BY_TYPE` + `PROJECT`), so the first-four stat tiles are unchanged.
 - **Amenities** — one list for all types; tick + optional value.
@@ -191,6 +191,11 @@ after Looking to) on those four sheets only; a value that isn't a choice is left
 Public site: dark badge before the "Residential · Flat" badge on the detail page; **Unit type** checkboxes on the
 properties filter, built from the loaded listings for the current Looking to / Category / Property type — a unit type
 no listing has gets no checkbox, and the group hides when there are none. API: `/api/listings?unit_type=2BHK,3BHK` (any of).
+
+**Project Name** (`properties.project_name`) likewise moved out of the Project highlights: an open text box after
+Status in the admin form, all sub-categories. `bootstrap.ensureProjectNameColumn()` copies the old `project_name`
+highlight value once and deletes those highlight rows (it has no "show on site" flag any more: shown when filled).
+Shown in "Key details" on the detail page; matched by the `q` search; Excel column "Project Name" after Status.
 
 ## 7. Routes
 

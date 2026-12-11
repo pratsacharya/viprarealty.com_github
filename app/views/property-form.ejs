@@ -19,6 +19,7 @@
       <label>Status<select name="status">
         <% Object.entries({active:'Active',inactive:'Inactive',sold_out:'Sold out',rented_out:'Rented out'}).forEach(([k,lbl]) => { %>
           <option value="<%= k %>" <%= v('status')===k?'selected':'' %>><%= lbl %></option><% }) %></select></label>
+      <label>Project Name<input name="project_name" value="<%= v('project_name') %>" maxlength="190" placeholder="Brigade El Dorado"></label>
     </div>
     <div class="row">
       <label>City<select name="city"><option value="">—</option>

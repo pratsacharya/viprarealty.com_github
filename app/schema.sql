@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS properties (
   category_id INT NULL,
   sub_category_id INT NULL,
   unit_type VARCHAR(10) NULL,
+  project_name VARCHAR(190) NULL,
   city VARCHAR(80) NULL,
   locality VARCHAR(190) NULL,
   sale_price BIGINT NULL,

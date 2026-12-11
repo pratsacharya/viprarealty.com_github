@@ -267,6 +267,12 @@ prefixed** names, or you get `ER_ACCESS_DENIED_ERROR`.
 - Admin panel: `https://viprarealty.com/adminvr/login`. First-run setup: `/adminvr/install`.
 - Full step-by-step: `app/README-DEPLOY-NODE.md`.
 
+**Dependency security pins (`app/package.json` "overrides"):** `unzipper` ^0.12.5 and `glob` ^14.0.9 replace the
+vulnerable versions exceljs 4.4.0 pulls in (GHSA-2756-j7rr-9464 zip slip, GHSA-c6wh-w8c3-cv3g). `npm audit` = 0.
+Side effect: exceljs's **streaming reader** (`ExcelJS.stream.xlsx.WorkbookReader`) does not work with unzipper 0.12 —
+the site doesn't use it (import uses `wb.xlsx.load`, which uses JSZip); keep it that way. Never run
+`npm audit fix --force`: it "fixes" by downgrading exceljs to 1.7.0.
+
 ## 12. Conventions
 
 - Prefer **minimal, functional code** over heavy abstractions. Keep the public site dependency-free

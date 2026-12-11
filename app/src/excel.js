@@ -36,10 +36,14 @@ const GREEN = 'FF1E5631', GREY = 'FFE7EAEE', TINT = { hl: 'FFEAF2FB', am: 'FFF4F
 // kind: base column name | 'hl' highlight | 'am' amenity | 'fu' furnishing | 'photos'
 function columnsFor(subName) {
   const c = (header, extra) => ({ header, width: 16, ...extra });
+  const catName = Object.keys(CATEGORY_TREE).find((k) => CATEGORY_TREE[k].includes(subName)) || '';
   const cols = [
     c('Listing ID', { kind: 'id', width: 12, note: 'Leave blank to add a new listing. Do not change the ID of an existing listing.' }),
     c('Property title', { kind: 'project_title', req: true, width: 34 }),
     c('Looking to', { kind: 'search_type', req: true, list: ['Rent', 'Buy'], width: 12 }),
+    // filled in on every row; the sheet decides the type (cut/paste the row to another sheet to change it)
+    c('Category', { kind: 'category', fixed: catName, list: [catName], width: 14, note: 'Filled in for this sheet. To change the type, move the row to the right sheet.' }),
+    c('Sub-category', { kind: 'sub_category', fixed: subName, list: [subName], width: 18, note: 'Filled in for this sheet. To change the type, move the row to the right sheet.' }),
     ...(fields.unitTypeApplies(subName)
       ? [c('Unit Type', { kind: 'unit_type', list: fields.UNIT_TYPES, width: 12, note: 'One of: ' + fields.UNIT_TYPES.join(', ') + '.' })] : []),
     c('Status', { kind: 'status', req: true, list: [...Object.values(STATUS), 'Delete'], width: 13 }),
@@ -78,7 +82,7 @@ function columnsFor(subName) {
   // green. Entries that don't apply to a sub-category are skipped. Photo links
   // always stays last; any other columns sit between the block and Photo links.
   const PRIORITY = [
-    ['id'], ['project_title'], ['search_type'], ['unit_type'], ['status'], ['project_name'], ['city'], ['locality'],
+    ['id'], ['project_title'], ['search_type'], ['category'], ['sub_category'], ['unit_type'], ['status'], ['project_name'], ['city'], ['locality'],
     ['featured'], ['description'], ['sale_price'], ['down_payment'], ['stamp_duty'],
     ['monthly_rent'], ['deposit_amount'], ['maintenance'], ['brokerage'],
     ['possession_date'], ['available_from'], ['image_label'],
@@ -137,6 +141,11 @@ async function buildWorkbook({ withData }) {
 
     const rows = props.filter((p) => p.sub_category_id === subId[subName]);
     for (const p of rows) ws.addRow(cols.map((c) => valueFor(c, p, fv[p.id] || {}, photos[p.id] || [])));
+    // pre-fill Category / Sub-category on the empty rows too, so a new row already shows its type
+    cols.forEach((c, i) => {
+      if (!c.fixed) return;
+      for (let r = rows.length + 2; r <= MAX_ROWS + 1; r++) ws.getRow(r).getCell(i + 1).value = c.fixed;
+    });
 
     // dropdowns
     cols.forEach((c, i) => {
@@ -156,6 +165,7 @@ function valueFor(c, p, fv, links) {
   switch (c.kind) {
     case 'id': return p.id;
     case 'search_type': return p.search_type;
+    case 'category': case 'sub_category': return c.fixed;
     case 'status': return STATUS[p.status] || 'Active';
     case 'featured': return p.featured ? 'Yes' : 'No';
     case 'hl': return g('highlight', c.key) || '';
@@ -178,12 +188,13 @@ function addInstructions(wb) {
     ['Vipra Realty - bulk listings (import / export)', { bold: true, size: 14 }],
     [''],
     ['Each sheet is one sub-category (Flat, Villa, Office Space ...). Put each listing on the sheet for its type.'],
+    ['Category and Sub-category are filled in on every row of a sheet (Residential / Flat on the Flat sheet, and so on). The sheet decides the type: to change it, move the row to the right sheet.'],
     ['Headings in dark green are important fields - fill as many as you can. A row imports as long as Property title and Looking to (Rent or Buy) are set; the other green fields can be left blank. Blank Status imports as Active.'],
     [''],
     ['Add a listing: fill a new row and leave Listing ID blank. The ID is given when you import.'],
     ['Change a listing: edit its row and keep its Listing ID. Every column of the row is saved, and an empty cell clears that value.'],
     ['Change status: set Status to Active, Inactive, Sold out or Rented out. Inactive hides a listing from the website.'],
-    ['Move a listing to another sub-category: cut its row (with the ID) and paste it on the other sheet.'],
+    ['Move a listing to another sub-category: cut its row (with the ID), paste it on the other sheet and set its Category / Sub-category to match that sheet.'],
     ['Delete a listing: set its Status to "Delete" (keep its Listing ID). The listing is removed along with its photos and brochure. This cannot be undone. Rows not in the file are left as they are.'],
     [''],
     ['Columns ending in "- Buy" or "- Rent" are only used for that kind of listing.'],
@@ -258,7 +269,8 @@ async function importWorkbook(buffer, userId) {
       const row = ws.getRow(r);
       const val = {};
       colMap.forEach((d, i) => { if (d) val[d.kind === 'hl' || d.kind === 'am' || d.kind === 'fu' ? d.kind + ':' + d.key : d.kind] = cellText(row.getCell(i)); });
-      if (!Object.values(val).some((v) => v !== '')) continue;   // empty row
+      // empty row (the pre-filled Category / Sub-category alone don't count)
+      if (!Object.entries(val).some(([k, v]) => v !== '' && k !== 'category' && k !== 'sub_category')) continue;
       const where = `${ws.name} row ${r}`;
       try {
         const res = await saveRow(val, defs, sub, userId, seen);
@@ -387,6 +399,12 @@ async function saveRow(val, defs, sub, userId, seen) {
   // Unit Type: Flat / Villa / Pent House / Independent House only. Older files had
   // free text here ("2, 3 & 4 BHK"): a value that isn't one of the choices is left blank.
   const notes = [];
+  // the sheet decides the type; a Category / Sub-category cell that disagrees is reported
+  const catName = Object.keys(CATEGORY_TREE).find((k) => CATEGORY_TREE[k].includes(sub.name)) || '';
+  if ((val.sub_category && val.sub_category.toLowerCase() !== sub.name.toLowerCase())
+    || (val.category && val.category.toLowerCase() !== catName.toLowerCase())) {
+    notes.push(`Category / Sub-category "${[val.category, val.sub_category].filter(Boolean).join(' / ')}" differs from the sheet: saved as ${catName} / ${sub.name}. Move the row to the right sheet to change its type.`);
+  }
   if (!fields.unitTypeApplies(sub.name)) data.unit_type = null;
   else if (has('unit_type')) {
     data.unit_type = fields.normUnitType(val.unit_type) || null;

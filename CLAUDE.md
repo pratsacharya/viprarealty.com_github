@@ -137,7 +137,9 @@ with a Furnishing highlight), and `Photo links` **always last**. Primary-block e
 to a sub-category are skipped. Green = **important** fields (fill as many as you can), not all mandatory;
 **actually required to save** a row are only **Property title** and **Looking to (Rent/Buy)**. Blank
 **Status** imports as Active; City, Locality and price can be blank (City is still validated against
-`CITIES` when present). Dropdowns via data validation. The ID column header is **Listing ID** (old files'
+`CITIES` when present). Dropdowns via data validation. **Category** and **Sub-category** columns (after Looking to) are pre-filled with the
+sheet's type on every row up to `MAX_ROWS` (a row with only those two filled counts as empty); the **sheet decides**
+the type, and a row whose cells disagree is saved under the sheet and reported in `report.warnings`. The ID column header is **Listing ID** (old files'
 "Property ID" header still imports via an alias).
 
 Import rules: blank Listing ID → insert; existing ID → update that listing (sub-category = sheet, so

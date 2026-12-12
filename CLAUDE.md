@@ -122,8 +122,11 @@ Extra listing fields are a **fixed catalog in code**; values live in `property_f
   (startup) copies those columns into highlight rows for listings that have none.
 - Admin form: `views/property-form.ejs` renders highlight rows client-side from the catalog for the
   selected sub-category. API: `/api/listings` adds `highlights[]`, `amenities[]`, `furnishings[]`
-  (display flag + value applied). Detail page: first 4 highlights are the stat tiles, the rest
-  "Property highlights", then Amenities and Furnishings.
+  (display flag + value applied). Detail page: a **Key facts** panel sits right of the main photo
+  (thumbnail strip below the photo, max 6, "+N" opens the viewer). Tiles, empty ones hidden: Project name;
+  area = Built-up else Super built-up (never Carpet, which has its own tile); Carpet; next highlights up to
+  4 tiles; Facing (`main_door_facing` else `facing`); Car Parking; Possession date (Buy) / Available from
+  (Rent). Highlights not used as tiles go to "Property highlights", then Amenities and Furnishings.
 - **To change fields, edit `fields.js` and redeploy.** Renaming a key orphans stored values.
 
 ## 6b. Excel import / export (`app/src/excel.js`)
@@ -201,7 +204,7 @@ no listing has gets no checkbox, and the group hides when there are none. API: `
 **Project Name** (`properties.project_name`) likewise moved out of the Project highlights: an open text box after
 Status in the admin form, all sub-categories. `bootstrap.ensureProjectNameColumn()` copies the old `project_name`
 highlight value once and deletes those highlight rows (it has no "show on site" flag any more: shown when filled).
-Shown in "Key details" on the detail page; matched by the `q` search; Excel column "Project Name" after Status.
+Shown in the "Key facts" panel on the detail page; matched by the `q` search; Excel column "Project Name" after Status.
 `docs/Vipra Realty - Listings Template.xlsx` is a saved copy of `buildWorkbook({ withData: false })`; regenerate it
 whenever columns change (the admin's template/export downloads are always built live).
 

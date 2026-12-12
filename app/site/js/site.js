@@ -489,56 +489,78 @@
         (l.unit_type ? '<span class="badge badge-ink">' + esc(l.unit_type) + '</span>' : '') +
         (l.category ? '<span class="badge">' + esc(l.category + (l.sub_category ? ' · ' + l.sub_category : '')) + '</span>' : '') +
         (l.city ? '<span class="badge">' + esc(l.city) + '</span>' : ''));
-      // Type-aware fields from the admin (already filtered to "show on site" + filled).
-      // First four become the stat tiles, the rest a "Property highlights" list.
-      var typed = l.highlights || [];
-      var hl = typed.length ? typed.slice(0, 4).map(function (h) { return [h.value, h.label]; }) : highlights(l);
-      kvSection('d-more', typed.slice(4));
+      // Key facts panel beside the main photo. Tiles: Project name, an area tile
+      // (Built-up, else Super built-up; Carpet has its own tile so it never repeats),
+      // Carpet area, the next highlights up to 4 tiles, Facing, Car park, then
+      // Possession date (Buy) / Available from (Rent). Empty values are skipped.
+      var typed = l.highlights || [], byKey = {}, used = {};
+      typed.forEach(function (h) { byKey[h.key] = h; });
+      var take = function (keys) {
+        for (var i = 0; i < keys.length; i++) { var h = byKey[keys[i]]; if (h) { used[h.key] = 1; return h; } }
+        return null;
+      };
+      var stats = [], extra = [];
+      if (typed.length) {
+        var areaH = take(['builtup', 'super_builtup']), carpetH = take(['carpet']);
+        if (areaH) stats.push(areaH);
+        if (carpetH) stats.push(carpetH);
+        var skip = { builtup: 1, super_builtup: 1, carpet: 1, main_door_facing: 1, facing: 1, car_parking: 1 };
+        typed.forEach(function (h) { if (stats.length < 4 && !skip[h.key]) { used[h.key] = 1; stats.push(h); } });
+        var facingH = take(['main_door_facing', 'facing']), parkH = take(['car_parking']);
+        if (facingH) extra.push({ label: 'Facing', value: facingH.value });
+        if (parkH) extra.push(parkH);
+      } else {
+        stats = highlights(l).map(function (h) { return { label: h[1], value: h[0] }; });
+      }
+      var fact = function (h) {
+        var m = /^(.*?)\s*\(([^)]+)\)\s*$/.exec(h.label), label = m ? m[1] : h.label, unit = m ? m[2] : '';
+        var v = String(h.value).trim();
+        if (unit && /^\d+(\.\d+)?$/.test(v)) v = Number(v).toLocaleString('en-IN');
+        return '<div class="fact"><div class="v">' + esc(v) + (unit ? ' <small>' + esc(unit) + '</small>' : '') +
+          '</div><div class="l">' + esc(label) + '</div></div>';
+      };
+      var pname = String(l.project_name || '').trim();
+      var dateV = String((l.search_type === 'Buy' ? l.possession_date : l.available_from) || '').trim();
+      var facts = (pname ? '<div class="fact fact-wide fact-name"><div class="v" title="' + esc(pname) + '">' + esc(pname) +
+          '</div><div class="l">Project name</div></div>' : '') +
+        stats.concat(extra).map(fact).join('') +
+        (dateV ? '<div class="fact fact-wide fact-date"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>' +
+          '<div><div class="v">' + esc(dateV) + '</div><div class="l">' + (l.search_type === 'Buy' ? 'Possession date' : 'Available from') + '</div></div></div>' : '');
+      setHTML('d-highlights', facts);
+      var fEl = document.getElementById('d-facts'); if (fEl) fEl.hidden = !facts;
+      kvSection('d-more', typed.filter(function (h) { return !used[h.key]; }));
       kvSection('d-amenities', (l.amenities || []).map(function (a) { return { label: a.label, value: a.value || 'Yes' }; }));
       kvSection('d-furnishings', l.furnishings || []);
-      setHTML('d-highlights', hl.map(function (h) {
-        return '<div class="stat"><div class="v">' + esc(h[0]) + '</div><div class="l">' + esc(h[1]) + '</div></div>';
-      }).join(''));
-      if (!hl.length) { var hs = document.getElementById('d-highlights'); if (hs) hs.hidden = true; }
       set('d-desc', l.description || 'No description provided.');
-      // gallery
-      var g = document.getElementById('d-gallery');
+      // gallery: one large photo that slides in place, with a thumbnail strip below it
+      var g = document.getElementById('d-gallery'), th = document.getElementById('d-thumbs');
       if (g) {
-        var imgs = (l.images || []);
-        if (!imgs.length) g.innerHTML = '<div class="single">' + PLACEHOLDER + '</div>';
-        else if (imgs.length === 1) g.innerHTML = '<div class="single"><img src="' + esc(imgSrc(imgs[0])) + '" alt=""></div>';
-        else g.innerHTML = imgs.slice(0, 3).map(function (src) {
-          return '<div><img src="' + esc(imgSrc(src)) + '" alt="" loading="lazy"></div>';
-        }).join('');
-        // status box (For sale / For rent / Sold out / Rented out) on the large photo, top left
+        var imgs = l.images || [], tsrc = l.thumbs || [], n = imgs.length, cur = 0;
+        g.innerHTML = '<div>' + (n ? '<img src="' + esc(imgSrc(imgs[0])) + '" alt="">' : PLACEHOLDER) + '</div>';
+        // status box (For sale / For rent / Sold out / Rented out), top left
         var closed = (l.status === 'sold_out' || l.status === 'rented_out');
-        g.firstElementChild.insertAdjacentHTML('beforeend',
-          '<span class="gallery-pill' + (closed ? ' gallery-pill-dark' : '') + '">' + esc(b[0]) + '</span>');
-        // The large photo slides through all photos in place (arrows, swipe); the
-        // side tiles follow with the next two. Any tile opens the full-screen viewer.
-        if (imgs.length) {
-          var n = imgs.length, cur = 0;
-          var tiles = Array.prototype.slice.call(g.querySelectorAll(':scope > div'));
+        g.insertAdjacentHTML('beforeend', '<span class="gallery-pill' + (closed ? ' gallery-pill-dark' : '') + '">' + esc(b[0]) + '</span>');
+        if (n) {
+          var big = g.firstElementChild, im = big.querySelector('img');
           var paint = function () {
-            tiles.forEach(function (tile, i) {
-              var im = tile.querySelector('img'), src = imgSrc(imgs[(cur + i) % n]);
-              if (im.getAttribute('src') !== src) im.src = src;
-            });
+            var src = imgSrc(imgs[cur]);
+            if (im.getAttribute('src') !== src) im.src = src;
             var c = g.querySelector('.gallery-count'); if (c) c.textContent = (cur + 1) + ' / ' + n;
+            if (th) Array.prototype.forEach.call(th.querySelectorAll('.thumb[data-i]'), function (t) {
+              var on = Number(t.getAttribute('data-i')) === cur;
+              t.classList.toggle('is-on', on); t.setAttribute('aria-pressed', on ? 'true' : 'false');
+            });
           };
           var slide = function (d) { cur = (cur + d + n) % n; paint(); };
-          tiles.forEach(function (tile, i) {
-            tile.classList.add('is-zoom');
-            tile.addEventListener('click', function () { openViewer(imgs, (cur + i) % n, title); });
-          });
+          big.classList.add('is-zoom');
+          big.addEventListener('click', function () { openViewer(imgs, cur, title); });
           if (n > 1) {
-            var big = tiles[0];
-            big.insertAdjacentHTML('beforeend',
+            g.insertAdjacentHTML('beforeend',
               '<button type="button" class="gallery-nav gallery-prev" aria-label="Previous photo">&#8249;</button>' +
               '<button type="button" class="gallery-nav gallery-next" aria-label="Next photo">&#8250;</button>' +
               '<span class="gallery-count" aria-live="polite">1 / ' + n + '</span>');
-            big.querySelector('.gallery-prev').addEventListener('click', function (e) { e.stopPropagation(); slide(-1); });
-            big.querySelector('.gallery-next').addEventListener('click', function (e) { e.stopPropagation(); slide(1); });
+            g.querySelector('.gallery-prev').addEventListener('click', function (e) { e.stopPropagation(); slide(-1); });
+            g.querySelector('.gallery-next').addEventListener('click', function (e) { e.stopPropagation(); slide(1); });
             var gx = null, swiped = false;
             big.addEventListener('touchstart', function (e) { gx = e.touches[0].clientX; swiped = false; }, { passive: true });
             big.addEventListener('touchend', function (e) {
@@ -548,16 +570,28 @@
             });
             // a swipe must not also count as a tap that opens the viewer
             big.addEventListener('click', function (e) { if (swiped) { e.stopImmediatePropagation(); swiped = false; } }, true);
+            // thumbnails: up to 6; with more photos the 6th shows "+N" and opens the viewer
+            if (th) {
+              var shown = n > 6 ? 5 : n, tImg = function (i) { return esc(imgSrc(tsrc[i] || imgs[i])); }, html = '';
+              for (var i = 0; i < shown; i++) {
+                html += '<button type="button" class="thumb" data-i="' + i + '" aria-label="Photo ' + (i + 1) + '"><img src="' + tImg(i) + '" alt="" loading="lazy"></button>';
+              }
+              if (n > shown) html += '<button type="button" class="thumb thumb-more" aria-label="Show all ' + n + ' photos"><img src="' + tImg(shown) + '" alt="" loading="lazy"><span>+' + (n - shown) + '</span></button>';
+              th.innerHTML = html; th.hidden = false;
+              Array.prototype.forEach.call(th.querySelectorAll('.thumb[data-i]'), function (t) {
+                t.addEventListener('click', function () { cur = Number(t.getAttribute('data-i')); paint(); });
+              });
+              var more = th.querySelector('.thumb-more');
+              if (more) more.addEventListener('click', function () { openViewer(imgs, shown, title); });
+            }
           }
-          g.insertAdjacentHTML('beforeend', '<button type="button" class="gallery-all">View all ' + n + ' photo' + (n > 1 ? 's' : '') + '</button>');
-          g.querySelector('.gallery-all').addEventListener('click', function () { openViewer(imgs, cur, title); });
+          paint();
         }
       }
       // key details
       setHTML('d-details', [
         ['Looking to', l.search_type],
         ['Property type', l.sub_category],
-        ['Project name', l.project_name],
         ['Locality', l.locality], ['City', l.city],
         l.search_type === 'Buy' ? ['Expected possession', l.possession_date] : ['Available from', l.available_from],
         ['Down payment', l.down_payment ? inr(l.down_payment) : ''],
@@ -627,7 +661,7 @@
     var btn = document.getElementById('d-brochure'), book = document.getElementById('d-book');
     if (!btn || !book || !l.has_brochure) return;
     btn.hidden = false;
-    var gallery = document.getElementById('d-gallery'), stage = document.getElementById('bk-stage');
+    var gallery = document.getElementById('d-hero'), stage = document.getElementById('bk-stage');
     var msg = document.getElementById('bk-msg'), count = document.getElementById('bk-count');
     var prev = document.getElementById('bk-prev'), next = document.getElementById('bk-next');
     var play = document.getElementById('bk-play'), full = document.getElementById('bk-full');

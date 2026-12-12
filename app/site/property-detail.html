@@ -34,7 +34,16 @@
   <main>
     <section class="wrap detail-top">
       <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a> <span aria-hidden="true">/</span> <a href="properties.html">Properties</a> <span aria-hidden="true">/</span> <span id="d-crumb">Property</span></nav>
-      <div class="gallery" id="d-gallery"></div>
+      <div class="hero" id="d-hero">
+        <div class="hero-photos">
+          <div class="gallery" id="d-gallery"></div>
+          <div class="thumbs" id="d-thumbs" hidden></div>
+        </div>
+        <aside class="facts" id="d-facts" aria-label="Key facts" hidden>
+          <p class="label">Key facts</p>
+          <div class="facts-grid" id="d-highlights"></div>
+        </aside>
+      </div>
       <!-- Project brochure flipbook: takes the place of the photos while open -->
       <div class="book" id="d-book" role="region" aria-label="Project brochure" hidden>
         <div class="book-top">
@@ -68,8 +77,6 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>
           <span id="d-loc"></span>
         </div>
-
-        <div class="stats" id="d-highlights"></div>
 
         <div class="about-head">
           <h2>About this property</h2>

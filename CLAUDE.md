@@ -222,7 +222,7 @@ all photo records whose file is missing), `GET/POST /change-password`,
 `GET /export.xlsx`, `GET /template.xlsx` (Excel, master only — see 6b).
 
 **Public API (`/api/*`, in `routes/api.js`):**
-- `GET /categories` — category→sub-category tree.
+- `GET /categories` — `tree` (category→sub-category) + `listed` (Rent/Buy + sub-category combinations that have a public listing).
 - `GET /listings` — filters: `search_type, city, category, sub, unit_type` (comma list), `q, id, featured`; returns active
   listings with an `images[]` array. Photo records whose file is missing on disk are left out.
 - `POST /enquiry` — creates an enquiry + issues a **4-digit OTP** (MSG91 SMS if configured).
@@ -246,8 +246,9 @@ Data comes only from `/api/*`. Key pieces:
 - **Listings**: `getListings(params)` → `/api/listings`; `cardHTML(l)` renders a card.
 - **Filters** (properties page): placeholder options have **empty values** (an "All cities" option with a
   non-empty value would filter to nothing — this was a real bug, keep placeholders value="").
-- **Cascade**: `loadTree()` caches `/api/categories`; `wireCascade(catId, subId, tree)` rebuilds the
-  sub-category `<select>`.
+- **Cascade**: `loadTree()` caches `/api/categories`; `wireCascade(catId, subId, typeId, data)` rebuilds the
+  sub-category `<select>` for the chosen Category and Rent/Buy. Sub-categories with no public listing are left
+  out (home hero and properties filter); the admin form always shows all of them.
 - **EMI calculator** (`initEMI`): fields Property Value, Down Payment, auto Loan Amount (= value − down),
   Interest rate, Tenure with a **Yrs/Mths** toggle → Monthly EMI (standard amortization, zero-interest
   fallback). Present on the home page and, for **sale (Buy) listings only**, on the detail page

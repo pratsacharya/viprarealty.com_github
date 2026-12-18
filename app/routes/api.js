@@ -40,7 +40,12 @@ router.get('/categories', async (req, res) => {
     if (c) tree[c.name].push(s.name);
   });
   Object.keys(tree).forEach((k) => tree[k].sort((a, b) => (order[a] ?? 99) - (order[b] ?? 99)));
-  res.json({ tree });
+  // Combinations that have a public listing, so the search dropdowns can leave out empty sub-categories.
+  const [listed] = await pool.query(
+    `SELECT DISTINCT p.search_type, c.name category, s.name sub_category FROM properties p
+     JOIN categories c ON c.id=p.category_id JOIN sub_categories s ON s.id=p.sub_category_id
+     WHERE p.status IN ('active','sold_out','rented_out')`);
+  res.json({ tree, listed });
 });
 
 // Step 1: submit enquiry, issue a 4-digit OTP

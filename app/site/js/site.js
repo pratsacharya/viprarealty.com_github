@@ -122,28 +122,39 @@
       .then(function (r) { return r.json(); });
   }
 
-  // Category → sub-category tree (cached), drives the dependent filters.
+  // { tree, listed } (cached): category → sub-category tree, plus the Rent/Buy +
+  // sub-category combinations that have listings. Drives the dependent filters.
   var _treeP;
   function loadTree() {
     if (!_treeP) _treeP = fetch('/api/categories').then(function (r) { return r.json(); })
-      .then(function (d) { return d.tree || {}; }).catch(function () { return {}; });
+      .then(function (d) { return { tree: d.tree || {}, listed: d.listed }; }).catch(function () { return { tree: {} }; });
     return _treeP;
   }
 
-  // Make a Sub-category <select> depend on a Category <select>.
-  function wireCascade(catId, subId, tree) {
+  // Make a Sub-category <select> depend on a Category <select> and the Rent/Buy one.
+  // Sub-categories without a listing are left out. Returns a function that refills
+  // the list after Rent/Buy changes (keeps the choice if it is still offered).
+  function wireCascade(catId, subId, typeId, data) {
+    var tree = data.tree, listed = data.listed;
     var catSel = document.getElementById(catId);
     var subSel = document.getElementById(subId);
-    if (!catSel || !subSel) return;
+    var typeSel = document.getElementById(typeId);
+    if (!catSel || !subSel) return function () { };
     // normalise an "All categories" placeholder to an empty value so it means "no filter"
     if (catSel.options.length && /all categor/i.test(catSel.options[0].text)) catSel.options[0].value = '';
     var desired = subSel.getAttribute('data-value') || '';
+    function hasListing(name) {
+      var type = typeSel ? typeSel.value : '', cat = catSel.value;
+      return !listed || listed.some(function (x) {
+        return x.sub_category === name && (!type || x.search_type === type) && (!cat || x.category === cat);
+      });
+    }
     function fillSubs() {
       var cat = catSel.value;
       var names = (cat && tree[cat]) ? tree[cat]
         : Object.keys(tree).reduce(function (a, k) { return a.concat(tree[k]); }, []);
       subSel.innerHTML = '<option value="">Any type</option>';
-      names.forEach(function (n) {
+      names.filter(hasListing).forEach(function (n) {
         var o = document.createElement('option'); o.value = n; o.textContent = n;
         if (n === desired) o.selected = true;
         subSel.appendChild(o);
@@ -151,6 +162,7 @@
     }
     catSel.addEventListener('change', function () { desired = ''; fillSubs(); });
     fillSubs();
+    return function () { desired = subSel.value; fillSubs(); };
   }
 
   // ---------------- Home ----------------
@@ -169,7 +181,10 @@
       }
     }).catch(function () { grid.innerHTML = '<p class="empty">Could not load listings.</p>'; });
 
-    loadTree().then(function (tree) { wireCascade('hero-cat', 'hero-sub', tree); });
+    loadTree().then(function (data) {
+      var refillSubs = wireCascade('hero-cat', 'hero-sub', 'hero-type', data);
+      var ht = document.getElementById('hero-type'); if (ht) ht.addEventListener('change', refillSubs);
+    });
 
     var sb = document.getElementById('hero-search');
     if (sb) sb.addEventListener('click', function (e) {
@@ -198,7 +213,8 @@
     // Sub-category is populated by the cascade; remember the desired value from the URL.
     var subEl = document.getElementById('f-sub');
     if (subEl && url.get('sub')) subEl.setAttribute('data-value', url.get('sub'));
-    loadTree().then(function (tree) { wireCascade('f-cat', 'f-sub', tree); run(); });
+    var refillSubs = function () { };
+    loadTree().then(function (data) { refillSubs = wireCascade('f-cat', 'f-sub', 'f-type', data); run(); });
 
     // Unit Type checkboxes: only the unit types that current listings actually have
     // (for the chosen Looking to / Category / Property type). None -> group hidden.
@@ -356,7 +372,7 @@
     if (subSel) subSel.addEventListener('change', function () { buildUnits(); autoRun(); });
     // Looking-to also changes the price scale, so rebuild the budget ladder first.
     var typeEl = document.getElementById('f-type');
-    if (typeEl) typeEl.addEventListener('change', function () { buildBudget(); buildUnits(); autoRun(); });
+    if (typeEl) typeEl.addEventListener('change', function () { refillSubs(); buildBudget(); buildUnits(); autoRun(); });
     // Category also rebuilds the sub-type list (cascade); defer so run() reads the rebuilt value.
     var catEl = document.getElementById('f-cat');
     if (catEl) catEl.addEventListener('change', function () { setTimeout(function () { buildUnits(); autoRun(); }, 0); });
@@ -375,7 +391,7 @@
     document.querySelectorAll('[data-chip]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var t = document.getElementById('f-type'); if (t) t.value = btn.getAttribute('data-chip');
-        syncChips(); buildUnits();
+        syncChips(); refillSubs(); buildUnits();
         run();
       });
     });
